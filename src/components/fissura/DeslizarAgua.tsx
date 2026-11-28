@@ -82,6 +82,16 @@ export function DeslizarAgua({ aoVoltar, aoPassou }: Props) {
     }
   };
 
+  // Leitor de tela: deslizar com um dedo é gesto do próprio leitor, então "aumentar" (deslizar
+  // para cima no TalkBack) enche a água aos poucos, no mesmo ritmo calmo de um toque por vez.
+  const ajustarPorAcessibilidade = (acao: string) => {
+    if (acao !== 'increment' && acao !== 'decrement') return;
+    const prox = Math.min(1, Math.max(0, progressoRef.current + (acao === 'increment' ? 0.1 : -0.1)));
+    progressoRef.current = prox;
+    setProgresso(prox);
+    vibrarSuave();
+  };
+
   const soltar = () => {
     ultimoPonto.current = null;
     setTocando(false);
@@ -120,7 +130,11 @@ export function DeslizarAgua({ aoVoltar, aoPassou }: Props) {
         onResponderTerminate={soltar}
         accessible
         accessibilityRole="adjustable"
-        accessibilityLabel={`Área de deslizar na água. Progresso ${Math.round(progresso * 100)} por cento.`}
+        accessibilityLabel="Área de deslizar na água"
+        accessibilityHint="Deslize para cima ou para baixo para encher ou esvaziar a água devagar."
+        accessibilityValue={{ min: 0, max: 100, now: Math.round(progresso * 100) }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(e) => ajustarPorAcessibilidade(e.nativeEvent.actionName)}
       >
         <Animated.View
           pointerEvents="none"

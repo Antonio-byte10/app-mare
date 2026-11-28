@@ -61,4 +61,17 @@ describe('gerarResumoConsulta', () => {
     expect(res.texto).not.toContain('TEXTO_PRIVADO');
     expect(res.texto).not.toContain('Briga com meu chefe João');
   });
+
+  it('gatilhos digitados à mão não tiram a vaga dos gatilhos da lista', () => {
+    const relatos: Relato[] = ['2026-11-25', '2026-11-26', '2026-11-27'].map((dia) => ({
+      dia,
+      habitos: [{ habitoId: 'h1', vontade: 5, usou: false }],
+      gatilhos: ['Coisa A', 'Coisa B', 'Coisa C'],
+      salvoEm: 0,
+    }));
+    relatos.push({ dia: '2026-11-28', habitos: [{ habitoId: 'h1', vontade: 5, usou: false }], gatilhos: ['Estresse'], salvoEm: 0 });
+    const res = gerarResumoConsulta({ habitos: [habito], relatos, fissuras: [], avaliacoes: [], hoje: HOJE });
+    expect(res.texto).toContain('Principais gatilhos marcados: Estresse (1x).');
+    expect(res.texto).not.toContain('Coisa A');
+  });
 });

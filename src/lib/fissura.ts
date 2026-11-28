@@ -154,7 +154,9 @@ export function avancoDeslize(distanciaDp: number, dtMs: number): { delta: numbe
   const dt = Math.min(120, Math.max(16, dtMs));
   const velocidade = (distanciaDp * 1000) / Math.max(16, dtMs);
   if (velocidade < VELOCIDADE_MIN) return { delta: 0, rapido: false };
-  if (velocidade > VELOCIDADE_RAPIDA) return { delta: -0.015, rapido: true };
+  // Recua pelo tempo, não por evento, e a metade do ritmo de ganho: um segundo de pressa
+  // devolve só ~1,5% (antes, uns 60 eventos por segundo apagavam quase tudo).
+  if (velocidade > VELOCIDADE_RAPIDA) return { delta: -(dt / DESLIZE_DURACAO_MS) * 0.5, rapido: true };
   const fator = velocidade <= VELOCIDADE_IDEAL_MAX ? 1 : 0.45;
   return { delta: (dt / DESLIZE_DURACAO_MS) * fator, rapido: false };
 }

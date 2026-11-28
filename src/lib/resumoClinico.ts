@@ -122,9 +122,12 @@ export function gerarResumoConsulta({
       relatos: relatosPeriodo,
       hoje,
       dias,
-      limite: 3,
+      // Filtra antes de cortar: um gatilho digitado à mão não pode ocupar a vaga de um da lista.
+      limite: Number.MAX_SAFE_INTEGER,
       habitoId: h.id,
-    }).filter((g) => GATILHOS_CONHECIDOS.has(g.chave));
+    })
+      .filter((g) => GATILHOS_CONHECIDOS.has(g.chave))
+      .slice(0, 3);
     if (gatilhos.length > 0) {
       linhas.push(`  Principais gatilhos marcados: ${gatilhos.map((g) => `${g.rotulo} (${g.total}x)`).join(', ')}.`);
     }

@@ -161,4 +161,15 @@ describe('avancoDeslize', () => {
     expect(r.rapido).toBe(true);
     expect(r.delta).toBeLessThan(0);
   });
+  it('um segundo de pressa recua bem menos do que um segundo devagar avança', () => {
+    let rapido = 0;
+    let devagar = 0;
+    for (let i = 0; i < 60; i++) {
+      rapido += avancoDeslize(14, 16.7).delta; // ~840 dp/s
+      devagar += avancoDeslize(2, 16.7).delta; // ~120 dp/s
+    }
+    expect(rapido).toBeLessThan(0);
+    expect(Math.abs(rapido)).toBeLessThan(devagar);
+    expect(Math.abs(rapido)).toBeLessThan(0.02);
+  });
 });

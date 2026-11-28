@@ -30,6 +30,17 @@ export function AncoraOnda({ aoMudarSegurando }: Props) {
   const [atual, setAtual] = useState(0);
   const inicio = useRef<number | null>(null);
   const [escala] = useState(() => new Animated.Value(1));
+  // Se a âncora sair da tela com o dedo apoiado, o passo não pode ficar com a rolagem travada.
+  const avisar = useRef(aoMudarSegurando);
+  useEffect(() => {
+    avisar.current = aoMudarSegurando;
+  });
+  useEffect(
+    () => () => {
+      if (inicio.current !== null) avisar.current?.(false);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!segurando) {

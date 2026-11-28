@@ -21,20 +21,23 @@ type Props = {
 export function AterramentoCinco({ aoVoltar, aoPassou }: Props) {
   const { bottom } = useSafeAreaInsets();
   const [indice, setIndice] = useState(0);
-  const [toques, setToques] = useState(0);
+  // Quais círculos do passo atual já foram tocados (cada um marca o próprio círculo).
+  const [marcados, setMarcados] = useState<number[]>([]);
+  const toques = marcados.length;
   const [concluido, setConcluido] = useState(false);
 
   const passo = PASSOS_ATERRAMENTO[indice] ?? PASSOS_ATERRAMENTO[0];
 
   const tocar = (posicao: number) => {
-    if (concluido || posicao < toques) return;
+    if (concluido || marcados.includes(posicao)) return;
     const prox = proximoPassoAterramento(indice, toques);
     if (prox.mudouPasso || prox.concluido) vibrarSuave();
     else vibrarSelecao();
     setIndice(prox.indice);
-    setToques(prox.toques);
+    setMarcados(prox.mudouPasso ? [] : [...marcados, posicao]);
     setConcluido(prox.concluido);
   };
+  const proximoLivre = Array.from({ length: passo.total }, (_, i) => i).find((i) => !marcados.includes(i));
 
   return (
     <View style={styles.raiz}>
@@ -76,14 +79,14 @@ export function AterramentoCinco({ aoVoltar, aoPassou }: Props) {
 
             <View style={styles.gotas}>
               {Array.from({ length: passo.total }, (_, i) => {
-                const marcado = i < toques;
-                const proximo = i === toques;
+                const marcado = marcados.includes(i);
+                const proximo = i === proximoLivre;
                 return (
                   <Pressable
                     key={`${indice}-${i}`}
                     onPress={() => tocar(i)}
                     disabled={marcado}
-                    accessibilityRole="button"
+                    accessibilityRole="checkbox"
                     accessibilityLabel={`Item ${i + 1} de ${passo.total}`}
                     accessibilityState={{ checked: marcado }}
                     style={({ pressed }) => [

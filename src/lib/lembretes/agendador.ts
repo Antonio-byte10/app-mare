@@ -156,6 +156,10 @@ export function escutarToques(aoTocar: (data: unknown) => void): () => void {
     const chave = `${r.notification.request.identifier}:${r.notification.date}:${r.actionIdentifier}`;
     if (chave === ultimoTratado) return;
     ultimoTratado = chave;
+    // No Android, tocar num botão da notificação não a tira da bandeja sozinho.
+    if (r.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) {
+      Notifications.dismissNotificationAsync(r.notification.request.identifier).catch(() => undefined);
+    }
     aoTocar({ rota });
   };
   Notifications.getLastNotificationResponseAsync()

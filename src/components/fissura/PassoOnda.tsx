@@ -67,85 +67,91 @@ export function PassoOnda({ porque, habitoId, daTrancada = false, aoPassou, aoRe
   const segundos = restante % 60;
   const falaTempo = `${minutos} ${minutos === 1 ? 'minuto' : 'minutos'} e ${segundos} ${segundos === 1 ? 'segundo' : 'segundos'}`;
 
-  if (modo === 'aterramento') {
-    return <AterramentoCinco aoVoltar={() => setModo('onda')} aoPassou={aoPassou} />;
-  }
-  if (modo === 'deslizar') {
-    return <DeslizarAgua aoVoltar={() => setModo('onda')} aoPassou={aoPassou} />;
-  }
+  // O exercício tátil abre por cima, mas a onda continua montada (só escondida): a espera de
+  // 10 minutos e a posição da rolagem seguem valendo quando a pessoa volta.
+  const naOnda = modo === 'onda';
 
   return (
     <View style={styles.raiz}>
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={styles.corpo}
-        showsVerticalScrollIndicator={false}
-        // Com o dedo na âncora, a rolagem não rouba o toque.
-        scrollEnabled={!segurando}
-        // Esconde o conteúdo de trás para quem usa leitor de tela enquanto o painel está aberto.
-        importantForAccessibility={dificil ? 'no-hide-descendants' : 'auto'}
-        accessibilityElementsHidden={dificil}
+      <View
+        style={[styles.flex, naOnda ? null : styles.escondido]}
+        importantForAccessibility={naOnda ? 'auto' : 'no-hide-descendants'}
+        accessibilityElementsHidden={!naOnda}
       >
-        <Texto tipo="rotulo" style={styles.centro}>
-          {acabou ? 'Você ficou até aqui' : 'A onda está descendo'}
-        </Texto>
-        {esperando ? null : (
-          <Texto
-            style={styles.tempo}
-            accessible
-            accessibilityLabel={acabou ? 'Os 3 minutos terminaram' : `Faltam ${falaTempo}`}
-          >
-            {formatarContagem(restante)}
-          </Texto>
-        )}
-        <Texto style={styles.frase}>{'A vontade sobe, chega ao pico\ne passa. Você só precisa ficar.'}</Texto>
-
-        <AncoraOnda aoMudarSegurando={setSegurando} />
-
-        {porque ? (
-          <View style={styles.citacao}>
-            <Texto style={styles.rotuloPorque}>Seu porquê</Texto>
-            {mostrarFoto && porque.foto ? (
-              <FotoPorque
-                key={porque.foto}
-                nome={porque.foto}
-                altura={180}
-                avisarFalha
-                accessibilityLabel={textoPorque ? `Foto do seu porquê: ${textoPorque}` : 'Foto do seu porquê'}
-                style={textoPorque ? styles.fotoPorque : undefined}
-              />
-            ) : null}
-            {textoPorque ? (
-              <Texto style={styles.textoPorque}>{`“${porque.texto}”`}</Texto>
-            ) : mostrarFoto ? null : (
-              <Texto style={styles.semPorque}>Pense em quem, ou no que, faz você querer mudar.</Texto>
-            )}
-          </View>
-        ) : (
-          <View style={styles.citacao}>
-            <Texto style={styles.rotuloPorque}>Seu porquê</Texto>
-            <Texto style={styles.semPorque}>Ainda não há um porquê por aqui. Depois da onda, dá para escrever um.</Texto>
-          </View>
-        )}
-
-        <EsperaDezMinutos aoMudar={setEsperando} />
-      </ScrollView>
-
-      <Mar altura={150 + Math.max(bottom, 12) - 12}>
-        <View
-          style={[styles.botoes, { bottom: Math.max(bottom, 12) + 10 }]}
-          // Com o painel aberto, "Passou" e "Ainda difícil" ficam fora do alcance do leitor de tela.
+        <ScrollView
+          style={styles.flex}
+          contentContainerStyle={styles.corpo}
+          showsVerticalScrollIndicator={false}
+          // Com o dedo na âncora, a rolagem não rouba o toque.
+          scrollEnabled={!segurando}
+          // Esconde o conteúdo de trás para quem usa leitor de tela enquanto o painel está aberto.
           importantForAccessibility={dificil ? 'no-hide-descendants' : 'auto'}
           accessibilityElementsHidden={dificil}
         >
-          <Botao variante="secundario" onPress={() => setDificil(true)} style={styles.ainda}>
-            Ainda difícil
-          </Botao>
-          <Botao onPress={aoPassou} style={styles.passou}>
-            Passou
-          </Botao>
-        </View>
-      </Mar>
+          <Texto tipo="rotulo" style={styles.centro}>
+            {acabou ? 'Você ficou até aqui' : 'A onda está descendo'}
+          </Texto>
+          {esperando ? null : (
+            <Texto
+              style={styles.tempo}
+              accessible
+              accessibilityLabel={acabou ? 'Os 3 minutos terminaram' : `Faltam ${falaTempo}`}
+            >
+              {formatarContagem(restante)}
+            </Texto>
+          )}
+          <Texto style={styles.frase}>{'A vontade sobe, chega ao pico\ne passa. Você só precisa ficar.'}</Texto>
+
+          <AncoraOnda aoMudarSegurando={setSegurando} />
+
+          {porque ? (
+            <View style={styles.citacao}>
+              <Texto style={styles.rotuloPorque}>Seu porquê</Texto>
+              {mostrarFoto && porque.foto ? (
+                <FotoPorque
+                  key={porque.foto}
+                  nome={porque.foto}
+                  altura={180}
+                  avisarFalha
+                  accessibilityLabel={textoPorque ? `Foto do seu porquê: ${textoPorque}` : 'Foto do seu porquê'}
+                  style={textoPorque ? styles.fotoPorque : undefined}
+                />
+              ) : null}
+              {textoPorque ? (
+                <Texto style={styles.textoPorque}>{`“${porque.texto}”`}</Texto>
+              ) : mostrarFoto ? null : (
+                <Texto style={styles.semPorque}>Pense em quem, ou no que, faz você querer mudar.</Texto>
+              )}
+            </View>
+          ) : (
+            <View style={styles.citacao}>
+              <Texto style={styles.rotuloPorque}>Seu porquê</Texto>
+              <Texto style={styles.semPorque}>Ainda não há um porquê por aqui. Depois da onda, dá para escrever um.</Texto>
+            </View>
+          )}
+
+          <EsperaDezMinutos aoMudar={setEsperando} />
+        </ScrollView>
+
+        <Mar altura={150 + Math.max(bottom, 12) - 12}>
+          <View
+            style={[styles.botoes, { bottom: Math.max(bottom, 12) + 10 }]}
+            // Com o painel aberto, "Passou" e "Ainda difícil" ficam fora do alcance do leitor de tela.
+            importantForAccessibility={dificil ? 'no-hide-descendants' : 'auto'}
+            accessibilityElementsHidden={dificil}
+          >
+            <Botao variante="secundario" onPress={() => setDificil(true)} style={styles.ainda}>
+              Ainda difícil
+            </Botao>
+            <Botao onPress={aoPassou} style={styles.passou}>
+              Passou
+            </Botao>
+          </View>
+        </Mar>
+      </View>
+
+      {modo === 'aterramento' ? <AterramentoCinco aoVoltar={() => setModo('onda')} aoPassou={aoPassou} /> : null}
+      {modo === 'deslizar' ? <DeslizarAgua aoVoltar={() => setModo('onda')} aoPassou={aoPassou} /> : null}
 
       {dificil ? (
         <PainelDificil
@@ -289,6 +295,7 @@ function PainelDificil({ habitoId, daTrancada, aoFechar, aoAterramento, aoDesliz
 const styles = StyleSheet.create({
   raiz: { flex: 1 },
   flex: { flex: 1 },
+  escondido: { display: 'none' },
   corpo: { paddingHorizontal: margemTela, paddingTop: 30, paddingBottom: 24 },
   centro: { textAlign: 'center' },
   tempo: {
