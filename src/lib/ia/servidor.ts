@@ -1,12 +1,15 @@
-import { comoErroIa, ehTipoErroIa, ErroIa, pistaDoCorpo, tipoDeStatus, type TipoErroIa } from './erros';
+import { paraUtf8 } from '../bytes';
+import { comoErroIa, ehTipoErroIa, ErroIa, mensagemDoErro, pistaDoCorpo, tipoDeStatus, type TipoErroIa } from './erros';
 import { lerTexto } from './sse';
 import type { Buscar, Mensagem, RespostaHttp } from './tipos';
 
 /** Cliente do servidor opcional do Render (servidor/servidor-ia.mjs). */
 
+const LIMITE_CORPO = 64 * 1024;
+
 /** Só HTTPS sai do aparelho. Aceita o endereço com ou sem caminho, sem espaços. */
 export function enderecoValido(endereco: string): boolean {
-  return /^https:\/\/[^\s/?#]+(\/[^\s?#]*)?$/.test(endereco.trim());
+  return /^https:\/\/[^\s/?#@\\]+(\/[^\s?#\\]*)?$/.test(endereco.trim());
 }
 
 /** Tira espaços e barras do fim: "https://x.onrender.com/" vira "https://x.onrender.com". */
@@ -15,6 +18,24 @@ export function normalizarEndereco(endereco: string): string {
 }
 
 const cabecalhoCodigo = (codigo: string): Record<string, string> => ({ Authorization: `Bearer ${codigo.trim()}` });
+
+/** O servidor mede o JSON em bytes UTF-8, inclusive caracteres escapados e a instrução de sistema. */
+function corpoDaConversa(sistema: string, historico: Mensagem[]): string {
+  const inicio = `{"sistema":${JSON.stringify(sistema)},"historico":[`;
+  const fim = ']}';
+  let livres = LIMITE_CORPO - paraUtf8(inicio).length - fim.length;
+  let primeiro = historico.length;
+  const mensagens = historico.map((m) => JSON.stringify(m));
+  while (primeiro > 0) {
+    const custo = paraUtf8(mensagens[primeiro - 1]!).length + Number(primeiro < historico.length);
+    if (custo > livres) break;
+    livres -= custo;
+    primeiro--;
+  }
+  while (primeiro < historico.length && historico[primeiro]!.papel !== 'usuario') primeiro++;
+  if (primeiro === historico.length) throw new ErroIa('pedido');
+  return inicio + mensagens.slice(primeiro).join(',') + fim;
+}
 
 /** Traduz a resposta de erro do servidor: usa o `tipo` que ele manda e, sem isso, o status HTTP. */
 async function erroDoServidor(resposta: RespostaHttp): Promise<ErroIa> {
@@ -45,12 +66,13 @@ export async function conversarServidor(opcoes: {
   aoTexto?: (acumulado: string) => void;
 }): Promise<{ texto: string; recusa: boolean }> {
   const { buscar, endereco, codigo, sistema, historico, sinal, aoTexto } = opcoes;
+  if (!enderecoValido(endereco)) throw new ErroIa('servidorConfig');
   let resposta: RespostaHttp;
   try {
     resposta = await buscar(`${normalizarEndereco(endereco)}/conversa`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Mare': 'conversa', ...cabecalhoCodigo(codigo) },
-      body: JSON.stringify({ sistema, historico }),
+      body: corpoDaConversa(sistema, historico),
       signal: sinal,
     });
   } catch (e) {
@@ -81,6 +103,12 @@ export type ResultadoTeste = {
 };
 
 export const AVISO_ACORDANDO = 'O servidor gratuito leva até 1 minuto para acordar.';
+
+function falhaNoTesteDaIa(tipo: TipoErroIa): string {
+  if (tipo === 'chave') return 'O provedor recusou a chave de IA do servidor. Confira IA_CHAVE no painel do Render.';
+  if (tipo === 'modelo') return 'O modelo configurado no servidor está indisponível. Confira IA_MODELO no painel do Render.';
+  return mensagemDoErro(tipo);
+}
 
 /** Botão "Testar conexão": diz em uma frase o que está faltando. */
 export async function testarServidor(opcoes: {
@@ -116,11 +144,24 @@ export async function testarServidor(opcoes: {
       return { ok: false, mensagem: 'Servidor encontrado, mas o código de acesso não confere.' };
     }
     if (dados.configurado !== true) {
-      return { ok: false, mensagem: 'Servidor encontrado e código certo, mas falta configurar a IA_CHAVE no painel do Render.' };
+      return { ok: false, mensagem: 'Servidor encontrado e código certo. Confira IA_CHAVE e IA_PROVEDOR no painel do Render.' };
     }
     const provedor = typeof dados.provedor === 'string' ? dados.provedor : undefined;
     const modelo = typeof dados.modelo === 'string' ? dados.modelo : undefined;
-    return { ok: true, mensagem: 'Conexão funcionando.', provedor, modelo };
+    try {
+      const { texto } = await conversarServidor({
+        buscar,
+        endereco,
+        codigo,
+        sinal,
+        sistema: 'Você está respondendo a um teste de conexão. Siga a instrução do usuário sem acrescentar nada.',
+        historico: [{ papel: 'usuario', texto: 'Responda apenas MARE_OK.' }],
+      });
+      if (!texto.includes('MARE_OK')) return { ok: false, mensagem: 'O servidor respondeu, mas a IA não confirmou o teste.' };
+    } catch (e) {
+      return { ok: false, mensagem: falhaNoTesteDaIa(comoErroIa(e, sinal?.aborted).tipo) };
+    }
+    return { ok: true, mensagem: 'A IA respondeu pelo servidor.', provedor, modelo };
   } catch (e) {
     const erro = comoErroIa(e);
     if (erro.tipo === 'tempo' || sinal?.aborted) {

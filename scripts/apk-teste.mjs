@@ -15,7 +15,8 @@ console.log(`\nMaré ${version}: APK de teste\n`);
 
 // android/ é gerado e ignorado pelo git; nunca editar à mão.
 run('npx', ['expo', 'prebuild', '--platform', 'android', '--no-install'], { cwd: root });
-run(join(root, 'android', win ? 'gradlew.bat' : 'gradlew'), ['assembleRelease', `-PreactNativeArchitectures=${abis}`], {
+// Extrai as bibliotecas ao instalar para o carregador nativo funcionar também com a tradução ARM do emulador.
+run(join(root, 'android', win ? 'gradlew.bat' : 'gradlew'), ['assembleRelease', `-PreactNativeArchitectures=${abis}`, '-Pexpo.useLegacyPackaging=true'], {
   cwd: join(root, 'android'),
 });
 

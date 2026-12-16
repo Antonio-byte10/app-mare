@@ -193,6 +193,20 @@ describe('conversarCom (modo servidor)', () => {
     expect(r.oferecerRespiro).toBe(false);
   });
 
+  it('mantém as mensagens recentes quando o JSON em UTF-8 passaria de 64 KiB', async () => {
+    const longo: Mensagem[] = Array.from({ length: 5 }, (_, i) => ({
+      papel: i % 2 === 0 ? 'usuario' : 'ia',
+      texto: '旅'.repeat(4650) + i,
+    }));
+    const buscar = vi.fn<Buscar>(async (_url, init) =>
+      codificador.encode(init.body!).length <= 64 * 1024 ? resposta(['Tudo bem.']) : resposta([], 413),
+    );
+    const r = await conversarCom({ ajustes: servidor, historico: longo }, deps(buscar));
+    expect(r.fim).toBe('ok');
+    const enviado = JSON.parse(buscar.mock.calls[0]![1].body!).historico;
+    expect(enviado).toEqual(longo.slice(-3));
+  });
+
   it('401 do servidor: código não confere; 422 recusa', async () => {
     const a = await conversarCom({ ajustes: servidor, historico }, deps(async () => resposta([], 401, '{"erro":"x","tipo":"codigo"}')));
     expect(a.erro).toBe(mensagemDoErro('codigo'));
@@ -230,12 +244,34 @@ describe('testarServidor', () => {
     expect(r.mensagem).toContain('https://');
   });
 
-  it('conexão ok informa provedor e modelo', async () => {
+  const pronto = saude({ ok: true, autorizado: true, configurado: true, provedor: 'gemini', modelo: 'gemini-3.5-flash-lite' });
+
+  it('confirma uma resposta de IA com conteúdo sintético, pelo mesmo endpoint da conversa', async () => {
+    const buscar = vi.fn<Buscar>((url, init) => url.endsWith('/saude') ? pronto(url, init) : Promise.resolve(resposta(['MARE_', 'OK'])));
     const r = await testarServidor({
       ...op,
-      buscar: saude({ ok: true, autorizado: true, configurado: true, provedor: 'gemini', modelo: 'gemini-3.5-flash-lite' }),
+      buscar,
     });
     expect(r).toMatchObject({ ok: true, provedor: 'gemini', modelo: 'gemini-3.5-flash-lite' });
+    expect(buscar).toHaveBeenCalledTimes(2);
+    const [url, init] = buscar.mock.calls[1]!;
+    expect(url).toBe(`${op.endereco}/conversa`);
+    expect(init.headers).toMatchObject({ Authorization: 'Bearer c', 'X-Mare': 'conversa' });
+    expect(JSON.parse(init.body!).historico).toEqual([{ papel: 'usuario', texto: 'Responda apenas MARE_OK.' }]);
+  });
+
+  it('servidor configurado com chave recusada pelo provedor falha no teste', async () => {
+    const buscar: Buscar = (url, init) => url.endsWith('/saude')
+      ? pronto(url, init)
+      : Promise.resolve(resposta([], 502, '{"tipo":"chave"}'));
+    expect(await testarServidor({ ...op, buscar })).toMatchObject({ ok: false, mensagem: expect.stringContaining('IA_CHAVE') });
+  });
+
+  it('HTTP 200 com página de erro ou sem a resposta de teste não confirma a IA', async () => {
+    const buscar: Buscar = (url, init) => url.endsWith('/saude')
+      ? pronto(url, init)
+      : Promise.resolve(resposta(['<html>Erro no gateway</html>']));
+    expect(await testarServidor({ ...op, buscar })).toMatchObject({ ok: false });
   });
 
   it('código não confere', async () => {

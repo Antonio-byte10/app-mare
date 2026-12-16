@@ -152,9 +152,8 @@ export default function Conversa() {
   const ultima = mensagens[mensagens.length - 1];
 
   const pedirResposta = useCallback(async () => {
-    if (!ia) return;
+    if (!ia || controle.current) return;
     const minha = ++geracao.current;
-    controle.current?.abort();
     const ctl = new AbortController();
     controle.current = ctl;
     clearTimeout(relogio.current);
@@ -183,8 +182,9 @@ export default function Conversa() {
         setStream(acumulado);
       },
     });
-    clearTimeout(relogio.current);
     if (geracao.current !== minha) return;
+    clearTimeout(relogio.current);
+    controle.current = null;
     setStream(null);
     setEnviando(false);
     setAcordando(false);
@@ -207,7 +207,7 @@ export default function Conversa() {
 
   const enviar = () => {
     const t = texto.trim();
-    if (!t || enviando || !ia) return;
+    if (!t || controle.current || !ia) return;
     // A detecção de crise roda antes de enviar, no texto da pessoa; a mensagem segue mesmo assim.
     const crise = detectarCrise(t);
     const mensagem = { id: randomUUID(), papel: 'usuario' as const, texto: t, em: Date.now() };
@@ -226,6 +226,7 @@ export default function Conversa() {
       () => {
         geracao.current++;
         controle.current?.abort();
+        controle.current = null;
         clearTimeout(relogio.current);
         limparConversa();
         setExtras([]);

@@ -31,8 +31,8 @@ type Status = { tipo: 'ocioso' | 'carregando' | 'ok' | 'erro'; texto: string };
 const OCIOSO: Status = { tipo: 'ocioso', texto: '' };
 
 const PRAZO_TESTE_CHAVE_MS = 25_000;
-// O Render gratuito pode levar até 1 minuto para acordar.
-const PRAZO_TESTE_SERVIDOR_MS = 75_000;
+// A primeira chamada pode acordar o Render antes da resposta do modelo.
+const PRAZO_TESTE_SERVIDOR_MS = 120_000;
 
 const PROVEDORES: { valor: Provedor; rotulo: string }[] = [
   { valor: 'gemini', rotulo: 'Gemini' },
@@ -87,6 +87,8 @@ export default function AjustesIa() {
   const [testeServidor, setTesteServidor] = useState<Status>(OCIOSO);
   const [salvando, setSalvando] = useState(false);
   const [resultado, setResultado] = useState<Status>(OCIOSO);
+  const codigoDoEndereco = codigoGuardado && ia?.modo === 'servidor'
+    && normalizarEndereco(endereco) === ia.endereco;
 
   // Cancela testes em andamento ao sair da tela ou ao trocar de provedor/modo.
   const emCurso = useRef<AbortController | null>(null);
@@ -122,74 +124,94 @@ export default function AjustesIa() {
     setModelos(null);
     setChave('');
     setTesteChave(OCIOSO);
+    setTesteServidor(OCIOSO);
     setResultado(OCIOSO);
     // O aviso é específico do provedor: só vale se já foi lido para este.
     setAvisoLido(ia?.avisoVisto === true && ia.provedor === p);
   };
 
   const trocarModo = (m: 'direto' | 'servidor') => {
+    if (m === modo) return;
     cancelar();
     setModo(m);
+    setTesteChave(OCIOSO);
+    setTesteServidor(OCIOSO);
+    setAvisoLido(ia?.avisoVisto === true && ia.modo === m && ia.provedor === provedor);
     setResultado(OCIOSO);
   };
 
   /** Executa `fn` com um sinal que aborta no prazo ou ao sair da tela. */
-  const comPrazo = async <T,>(prazoMs: number, fn: (sinal: AbortSignal) => Promise<T>): Promise<T> => {
+  const comPrazo = async (prazoMs: number, fn: (sinal: AbortSignal) => Promise<void>): Promise<void> => {
     cancelar();
     const controle = new AbortController();
     emCurso.current = controle;
     const relogio = setTimeout(() => controle.abort(), prazoMs);
     try {
-      return await fn(controle.signal);
+      await fn(controle.signal);
     } finally {
       clearTimeout(relogio);
       if (emCurso.current === controle) emCurso.current = null;
     }
   };
 
-  const testarChave = async () => {
-    const valor = chave.trim() || (await lerChave(provedor)) || '';
-    if (!valor) {
-      setTesteChave({ tipo: 'erro', texto: 'Cole a sua chave no campo acima para testar.' });
-      return;
-    }
+  const testeAtual = (sinal: AbortSignal) => emCurso.current?.signal === sinal;
+
+  const testarChave = () => {
     setTesteChave({ tipo: 'carregando', texto: 'Testando a chave…' });
-    try {
-      const lista = await comPrazo(PRAZO_TESTE_CHAVE_MS, (sinal) => listarModelos({ provedor, chave: valor, buscar: buscarExpo, sinal }));
-      setModelos(lista);
-      if (!lista.some((m) => m.id === modelo)) setModelo(lista[0]!.id);
-      setTesteChave({ tipo: 'ok', texto: 'Chave funcionando. Escolha o modelo abaixo.' });
-    } catch (e) {
-      setTesteChave({ tipo: 'erro', texto: mensagemDoErro(comoErroIa(e).tipo) });
-    }
+    return comPrazo(PRAZO_TESTE_CHAVE_MS, async (sinal) => {
+      const valor = chave.trim() || (await lerChave(provedor)) || '';
+      if (!testeAtual(sinal)) return;
+      if (!valor) {
+        setTesteChave({ tipo: 'erro', texto: 'Cole a sua chave no campo acima para testar.' });
+        return;
+      }
+      try {
+        const lista = await listarModelos({ provedor, chave: valor, buscar: buscarExpo, sinal });
+        if (!testeAtual(sinal)) return;
+        setModelos(lista);
+        setModelo((atual) => lista.some((m) => m.id === atual) ? atual : lista[0]!.id);
+        setTesteChave({ tipo: 'ok', texto: 'Chave funcionando. Escolha o modelo abaixo.' });
+      } catch (e) {
+        if (testeAtual(sinal)) setTesteChave({ tipo: 'erro', texto: mensagemDoErro(comoErroIa(e).tipo) });
+      }
+    });
   };
 
-  const testarConexao = async () => {
+  const testarConexao = () => {
     if (!enderecoValido(endereco)) {
       setTesteServidor({ tipo: 'erro', texto: 'Use um endereço que comece com https://, como https://mare-ia.onrender.com.' });
       return;
     }
-    const valor = codigo.trim() || (await lerCodigoServidor()) || '';
     setTesteServidor({ tipo: 'carregando', texto: 'Conectando… o servidor gratuito leva até 1 minuto para acordar.' });
-    const r = await comPrazo(PRAZO_TESTE_SERVIDOR_MS, (sinal) => testarServidor({ buscar: buscarExpo, endereco, codigo: valor, sinal }));
-    if (r.ok) {
-      // O servidor sabe qual IA usa: ajusta o provedor e o modelo sozinho.
+    return comPrazo(PRAZO_TESTE_SERVIDOR_MS, async (sinal) => {
+      const valor = codigo.trim() || (codigoDoEndereco ? await lerCodigoServidor() : '') || '';
+      if (!testeAtual(sinal)) return;
+      if (!valor) {
+        setTesteServidor({ tipo: 'erro', texto: 'Cole o código de acesso para testar a IA.' });
+        return;
+      }
+      const r = await testarServidor({ buscar: buscarExpo, endereco, codigo: valor, sinal });
+      if (!testeAtual(sinal)) return;
+      if (!r.ok) {
+        setTesteServidor({ tipo: 'erro', texto: r.mensagem });
+        return;
+      }
       const p = nomeDe(r.provedor);
       if (p) setProvedor(p);
       if (r.modelo) setModelo(r.modelo);
-      const detalhe = p && r.modelo ? ` Usando ${NOME_PROVEDOR[p]}, modelo ${r.modelo}.` : '';
+      const detalhe = p && r.modelo ? ` Modelo configurado no servidor: ${NOME_PROVEDOR[p]} · ${r.modelo}.` : '';
       setTesteServidor({ tipo: 'ok', texto: r.mensagem + detalhe });
-    } else {
-      setTesteServidor({ tipo: 'erro', texto: r.mensagem });
-    }
+    });
   };
 
-  const aviso = AVISO_PRIVACIDADE[provedor];
+  const aviso = modo === 'direto'
+    ? AVISO_PRIVACIDADE[provedor]
+    : { titulo: 'Antes de usar seu servidor', itens: [AVISO_SERVIDOR] };
   const enderecoPreenchido = endereco.trim() !== '';
   const configOk =
     modo === 'direto'
       ? (chave.trim() !== '' || chaveGuardada) && modelo.trim() !== ''
-      : enderecoValido(endereco) && (codigo.trim() !== '' || codigoGuardado);
+      : enderecoValido(endereco) && (codigo.trim() !== '' || codigoDoEndereco);
   const podeSalvar = configOk && avisoLido && !salvando;
   const pendencia = !configOk
     ? modo === 'direto'
@@ -201,6 +223,9 @@ export default function AjustesIa() {
 
   const salvar = async () => {
     if (!podeSalvar) return;
+    cancelar();
+    if (testeChave.tipo === 'carregando') setTesteChave(OCIOSO);
+    if (testeServidor.tipo === 'carregando') setTesteServidor(OCIOSO);
     setSalvando(true);
     setResultado(OCIOSO);
     try {
@@ -231,6 +256,7 @@ export default function AjustesIa() {
       'A chave e o código guardados neste aparelho serão apagados e a aba Conversa deixa de aparecer. O histórico da conversa continua guardado até você apagá-lo.',
       'Desligar',
       async () => {
+        cancelar();
         await apagarTodosSegredos();
         setAjustes({ ia: undefined });
         setChave('');
@@ -305,6 +331,7 @@ export default function AjustesIa() {
                     accessibilityLabel={`Chave de API do ${NOME_PROVEDOR[provedor]}`}
                     value={chave}
                     onChangeText={(t) => {
+                      cancelar();
                       setChave(t);
                       setModelos(null);
                       setTesteChave(OCIOSO);
@@ -391,6 +418,7 @@ export default function AjustesIa() {
                     accessibilityLabel="Endereço do servidor"
                     value={endereco}
                     onChangeText={(t) => {
+                      cancelar();
                       setEndereco(t);
                       setTesteServidor(OCIOSO);
                     }}
@@ -408,10 +436,11 @@ export default function AjustesIa() {
                     accessibilityLabel="Código de acesso do servidor"
                     value={codigo}
                     onChangeText={(t) => {
+                      cancelar();
                       setCodigo(t);
                       setTesteServidor(OCIOSO);
                     }}
-                    placeholder={codigoGuardado ? 'Código guardado neste aparelho' : 'Código de acesso (APP_TOKEN)'}
+                    placeholder={codigoDoEndereco ? 'Código guardado neste aparelho' : 'Código de acesso (APP_TOKEN)'}
                     secureTextEntry
                     autoCapitalize="none"
                     textContentType="password"
@@ -469,7 +498,7 @@ export default function AjustesIa() {
                 <Icone nome="cadeado" tamanho={18} cor={cores.aqua} />
                 <View style={styles.avisoTexto}>
                   <Texto style={styles.avisoTitulo}>{aviso.titulo}</Texto>
-                  {[...aviso.itens, ...(modo === 'servidor' ? [AVISO_SERVIDOR] : []), ...AVISO_COMUM].map((t, i) => (
+                  {[...aviso.itens, ...AVISO_COMUM].map((t, i) => (
                     <Texto key={i} tipo="legenda" cor={cores.text}>
                       {t}
                     </Texto>

@@ -3,7 +3,7 @@
     "name": "Maré",
     "slug": "mare",
     "scheme": "mare",
-    "version": "1.1.0",
+    "version": "1.1.2",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#071526",
@@ -16,7 +16,7 @@
         "backgroundColor": "#071526"
       },
       "package": "com.mare.app",
-      "versionCode": 9,
+      "versionCode": 11,
       "allowBackup": false,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -80,7 +80,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#071526"
         }
-      ]
+      ],
+      "expo-status-bar"
     ]
   }
 }

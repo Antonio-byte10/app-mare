@@ -16,12 +16,6 @@ const icones: Record<string, NomeIcone> = {
   mais: 'mais',
 };
 
-/**
- * Ordem das abas. A 4ª é Conversa (com IA configurada) ou Aprender (sem IA): o layout esconde a
- * outra, e aqui só entram as visíveis. O botão da onda fica depois da segunda.
- */
-const ORDEM = ['index', 'diario', 'conversa', 'aprender', 'mais'];
-
 /** `true` enquanto o teclado está aberto: a barra some para o campo de texto ficar logo acima dele. */
 function useTecladoAberto(): boolean {
   const [aberto, setAberto] = useState(false);
@@ -41,21 +35,16 @@ function useTecladoAberto(): boolean {
  * Barra de abas do mockup v2: cinco colunas, com o botão da onda no centro.
  * O botão da onda não é uma aba: abre `/fissura` por cima das abas.
  */
-export function BarraAbas({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+export function BarraAbas({ state, descriptors, emitter, navigateToTab, insets, temIa }: BottomTabBarProps & { temIa: boolean }) {
   const router = useRouter();
   const tecladoAberto = useTecladoAberto();
   const dicaVista = useMare((e) => e.ajustes.dicaOndaVista === true);
   const setAjustes = useMare((e) => e.setAjustes);
 
-  // Só as abas visíveis, na ordem certa (as escondidas com `href: null` ficam de fora).
-  const visiveis = ORDEM.flatMap((nome) => {
-    const rota = state.routes.find((r) => r.name === nome);
-    return rota && descriptors[rota.key]?.options.hidden !== true ? [rota] : [];
-  });
   if (tecladoAberto) return null;
 
-  const aba = (indice: number) => {
-    const rota = visiveis[indice];
+  const aba = (nome: string) => {
+    const rota = state.routes.find((r) => r.name === nome);
     if (!rota) return null;
     const focada = state.routes[state.index]?.key === rota.key;
     const titulo = descriptors[rota.key]?.options.title ?? rota.name;
@@ -84,8 +73,8 @@ export function BarraAbas({ state, descriptors, emitter, navigateToTab, insets }
     <View style={[styles.externa, { paddingBottom: Math.max(insets.bottom, 12) }]}>
       <View style={styles.barra}>
         <View style={styles.realce} pointerEvents="none" />
-        {aba(0)}
-        {aba(1)}
+        {aba('index')}
+        {aba('diario')}
         <View style={styles.aba}>
           <Pressable
             accessibilityRole="button"
@@ -108,8 +97,8 @@ export function BarraAbas({ state, descriptors, emitter, navigateToTab, insets }
             Onda
           </Texto>
         </View>
-        {aba(2)}
-        {aba(3)}
+        {aba(temIa ? 'conversa' : 'aprender')}
+        {aba('mais')}
       </View>
     </View>
   );

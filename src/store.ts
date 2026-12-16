@@ -105,7 +105,7 @@ export const useMare = create<Mare>()(
         return {
           ...(mesclado ?? atual),
           avisoRecomeco: recomecouDoZero(),
-          erroArmazenamento: mesclado === null || falhaAoAbrir() || guardaVersao.futura(),
+          erroArmazenamento: mesclado === null || falhaAoAbrir() || guardaVersao.futura() || guardaVersao.ilegivel(),
         };
       },
     },

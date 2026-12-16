@@ -9,7 +9,7 @@ export default function AbasLayout() {
   return (
     <Fundo>
       <Tabs
-        tabBar={(props) => <BarraAbas {...props} />}
+        tabBar={(props) => <BarraAbas {...props} temIa={temIa} />}
         screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: 'transparent' } }}
       >
         <Tabs.Screen name="index" options={{ title: 'Início' }} />

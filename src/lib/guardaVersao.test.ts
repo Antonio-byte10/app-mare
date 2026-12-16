@@ -50,11 +50,17 @@ describe('protegerVersao', () => {
     expect(dados.mare).toBe(salvo(VERSAO_ESTADO));
   });
 
-  it('vazio ou texto que não é JSON seguem para o store', async () => {
-    const { storage } = memoria({ lixo: 'não é json' });
+  it('JSON quebrado permite concluir a hidratação sem sobrescrever os dados antigos', async () => {
+    const { storage, dados } = memoria({ mare: 'não é json' });
     const g = protegerVersao(storage);
-    expect(await g.storage.getItem('nada')).toBeNull();
-    expect(await g.storage.getItem('lixo')).toBe('não é json');
+    expect(await g.storage.getItem('mare')).toBeNull();
     expect(g.futura()).toBe(false);
+    expect(g.ilegivel()).toBe(true);
+    await g.storage.setItem('mare', salvo(VERSAO_ESTADO));
+    await g.storage.removeItem('mare');
+    expect(dados.mare).toBe('não é json');
+    delete dados.mare;
+    expect(await g.storage.getItem('mare')).toBeNull();
+    expect(g.ilegivel()).toBe(false);
   });
 });

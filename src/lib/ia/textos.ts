@@ -30,7 +30,7 @@ export const AVISO_COMUM = [
 ];
 
 export const AVISO_SERVIDOR =
-  'No modo servidor, a conversa passa pelo seu servidor no Render, que não guarda nem registra o conteúdo, e segue para o provedor configurado lá.';
+  'A conversa passa pelo seu servidor e segue para o provedor configurado nele. Confira como o servidor e o provedor tratam suas mensagens antes de compartilhar informações sensíveis.';
 
 export type PassoChave = { titulo: string; passos: string[]; link: { rotulo: string; url: string } };
 
