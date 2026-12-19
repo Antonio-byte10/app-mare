@@ -5,7 +5,7 @@ import { AnelAgua } from '@/components/AnelAgua';
 import { Botao } from '@/components/Botao';
 import { LinhaPendente } from '@/components/LinhaPendente';
 import { SeletorHabito } from '@/components/SeletorHabito';
-import { Tela } from '@/components/Tela';
+import { TelaAba } from '@/components/TelaAba';
 import { Texto } from '@/components/Texto';
 import { Trio } from '@/components/Trio';
 import { Vazio } from '@/components/Vazio';
@@ -49,9 +49,9 @@ export default function Inicio() {
 
   if (!ativo || !resumo) {
     return (
-      <Tela>
+      <TelaAba>
         <Vazio />
-      </Tela>
+      </TelaAba>
     );
   }
 
@@ -77,7 +77,7 @@ export default function Inicio() {
   const abrirRelato = (dia: string) => router.push({ pathname: '/relato/[dia]', params: { dia, habito: ativo.id } });
 
   return (
-    <Tela rolavel>
+    <TelaAba rolavel>
       <View>
         <Texto tipo="legenda" style={styles.data}>
           {dataPorExtenso(agora)}
@@ -151,7 +151,7 @@ export default function Inicio() {
           aoAdiar={() => setAjustes({ backupSugeridoEm: Date.now() })}
         />
       ) : null}
-    </Tela>
+    </TelaAba>
   );
 }
 

@@ -6,7 +6,7 @@ import { Calendario } from '@/components/Calendario';
 import { CartaoGatilhos } from '@/components/CartaoGatilhos';
 import { LinhaAjuste } from '@/components/LinhaAjuste';
 import { SeletorHabito } from '@/components/SeletorHabito';
-import { Tela } from '@/components/Tela';
+import { TelaAba } from '@/components/TelaAba';
 import { Texto } from '@/components/Texto';
 import { Vazio } from '@/components/Vazio';
 import { limitarMes, mesDe, type Mes } from '@/lib/calendario';
@@ -47,9 +47,9 @@ export default function Diario() {
 
   if (!ativo || !resumo) {
     return (
-      <Tela>
+      <TelaAba>
         <Vazio />
-      </Tela>
+      </TelaAba>
     );
   }
 
@@ -57,7 +57,7 @@ export default function Diario() {
   const mes = limitarMes(escolhido ?? mesDe(hoje), { inicio: ativo.inicio, hoje });
 
   return (
-    <Tela rolavel>
+    <TelaAba rolavel>
       <Texto tipo="titulo" style={styles.titulo} accessibilityRole="header">
         Diário
       </Texto>
@@ -101,7 +101,7 @@ export default function Diario() {
           </View>
         </>
       ) : null}
-    </Tela>
+    </TelaAba>
   );
 }
 

@@ -1,16 +1,16 @@
 import { StyleSheet } from 'react-native';
 import { ListaAprender } from '@/components/ListaAprender';
-import { Tela } from '@/components/Tela';
+import { TelaAba } from '@/components/TelaAba';
 import { Texto } from '@/components/Texto';
 
 export default function Aprender() {
   return (
-    <Tela rolavel style={styles.rodape}>
+    <TelaAba rolavel style={styles.rodape}>
       <Texto tipo="titulo" style={styles.titulo} accessibilityRole="header">
         Aprender
       </Texto>
       <ListaAprender />
-    </Tela>
+    </TelaAba>
   );
 }
 

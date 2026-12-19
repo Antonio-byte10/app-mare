@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Interruptor } from '@/components/Interruptor';
 import { DivisorAjuste, GrupoAjuste, LinhaAjuste } from '@/components/LinhaAjuste';
-import { Tela } from '@/components/Tela';
+import { TelaAba } from '@/components/TelaAba';
 import { Texto } from '@/components/Texto';
 import { NOME_PROVEDOR } from '@/lib/ia/modelos';
 import { textoUltimoBackup } from '@/lib/lembreteBackup';
@@ -21,7 +21,7 @@ export default function Mais() {
   const agora = useAgora();
 
   return (
-    <Tela rolavel style={styles.rodape}>
+    <TelaAba rolavel style={styles.rodape}>
       <Texto tipo="titulo" style={styles.titulo} accessibilityRole="header">
         Mais
       </Texto>
@@ -161,7 +161,7 @@ export default function Mais() {
         icone="folha"
         onPress={() => router.push('/sobre')}
       />
-    </Tela>
+    </TelaAba>
   );
 }
 

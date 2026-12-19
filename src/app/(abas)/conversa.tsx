@@ -18,7 +18,7 @@ import { Chip } from '@/components/Chip';
 import { Digitando, MensagemMare, MensagemPessoa, NotaMare } from '@/components/ConversaBlocos';
 import { Icone } from '@/components/Icone';
 import { Simbolo } from '@/components/Simbolo';
-import { Tela } from '@/components/Tela';
+import { TelaAba } from '@/components/TelaAba';
 import { Texto } from '@/components/Texto';
 import { confirmar } from '@/lib/confirmar';
 import { detectarCrise, type TipoCrise } from '@/lib/crise';
@@ -268,7 +268,7 @@ export default function Conversa() {
 
   if (!ia) {
     return (
-      <Tela>
+      <TelaAba>
         <Texto tipo="titulo" accessibilityRole="header">
           Conversa
         </Texto>
@@ -278,7 +278,7 @@ export default function Conversa() {
         <Chip onPress={() => router.push('/ia')} style={styles.chipConvite}>
           Configurar a IA
         </Chip>
-      </Tela>
+      </TelaAba>
     );
   }
 
@@ -287,7 +287,7 @@ export default function Conversa() {
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior="padding">
-      <Tela>
+      <TelaAba>
         <View style={styles.topo}>
           <View style={styles.flex}>
             <Texto tipo="titulo" style={styles.titulo} accessibilityRole="header">
@@ -410,7 +410,7 @@ export default function Conversa() {
             A IA apoia, mas não substitui um profissional.
           </Texto>
         </View>
-      </Tela>
+      </TelaAba>
     </KeyboardAvoidingView>
   );
 }
