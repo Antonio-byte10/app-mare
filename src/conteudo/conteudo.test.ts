@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RECURSOS } from './apoio';
-import { ARTIGOS, GRUPOS, artigoPorId } from './biblioteca';
+import { ARTIGOS, GRUPOS, artigoPorId, buscarArtigos } from './biblioteca';
 
 describe('biblioteca', () => {
   it('ids únicos e todos os grupos usados existem', () => {
@@ -32,6 +32,22 @@ describe('biblioteca', () => {
     ]) {
       expect(artigoPorId(id), id).toBeDefined();
     }
+  });
+
+  it('busca artigos sem exigir acentos, maiúsculas ou pontuação', () => {
+    const ids = buscarArtigos('ÁLCOOL,').map((a) => a.id);
+    expect(ids).toContain('abstinencia-alcool');
+    expect(buscarArtigos('alcool').map((a) => a.id)).toEqual(ids);
+  });
+
+  it('aceita vários termos, inclusive nos blocos de texto', () => {
+    expect(buscarArtigos('CAPS encaminhamento').map((a) => a.id)).toContain('ajuda-no-sus');
+    expect(buscarArtigos('alcool palavra-inexistente')).toEqual([]);
+  });
+
+  it('mostra a biblioteca inteira quando a busca está vazia', () => {
+    expect(buscarArtigos('   ')).toEqual(ARTIGOS);
+    expect(buscarArtigos('')).toEqual(ARTIGOS);
   });
 
   it('a abstinência do álcool traz o alerta de risco e o SAMU', () => {

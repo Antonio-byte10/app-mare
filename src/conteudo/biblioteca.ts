@@ -498,6 +498,19 @@ export const GRUPOS: GrupoArtigo[] = ['Entender', 'No momento difícil', 'O que 
 
 export const artigoPorId = (id: string | undefined): Artigo | undefined => ARTIGOS.find((a) => a.id === id);
 
+const normalizarBusca = (texto: string) => texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** Busca local no título, resumo, assunto e texto de cada artigo. */
+export function buscarArtigos(consulta: string): Artigo[] {
+  const termos = normalizarBusca(consulta).split(' ').filter(Boolean);
+  if (termos.length === 0) return ARTIGOS;
+  return ARTIGOS.filter((artigo) => {
+    const blocos = artigo.blocos.flatMap((bloco) => bloco.tipo === 'lista' ? bloco.itens : [bloco.texto]);
+    const texto = normalizarBusca([artigo.titulo, artigo.resumo, artigo.grupo, ...blocos].join(' '));
+    return termos.every((termo) => texto.includes(termo));
+  });
+}
+
 /** Aviso que aparece no fim de todo artigo. */
 export const AVISO_PROFISSIONAL =
   'Este conteúdo informa e não substitui um profissional de saúde. O Maré não diagnostica nem indica tratamento.';
