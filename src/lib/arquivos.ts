@@ -6,7 +6,7 @@ import { semBloquear } from './useBloqueio';
 
 /**
  * Arquivos do backup no celular: grava na área temporária e abre o "compartilhar" do Android;
- * para restaurar, abre o seletor de arquivos. Módulo fino, fora dos testes. No navegador vale
+ * para restaurar, abre o seletor de arquivos. No navegador vale
  * `arquivos.web.ts`. Ambos usam `semBloquear`, para que a ida e volta à tela do sistema não
  * tranque o app no meio da tarefa.
  */
@@ -42,9 +42,9 @@ export async function escolherArquivo(): Promise<{ nome: string; texto: string }
   const r = await semBloquear(() => DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true, multiple: false }));
   const item = r.canceled ? undefined : r.assets[0];
   if (!item) return null;
-  if (item.size !== undefined && item.size > MAX_CARACTERES_BACKUP) return 'grande';
   const arquivo = new File(item.uri);
   try {
+    if (item.size !== undefined && item.size > MAX_CARACTERES_BACKUP) return 'grande';
     const texto = await arquivo.text();
     return texto.length > MAX_CARACTERES_BACKUP ? 'grande' : { nome: item.name, texto };
   } finally {
