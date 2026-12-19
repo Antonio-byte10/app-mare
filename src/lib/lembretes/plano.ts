@@ -1,10 +1,10 @@
 /**
  * Plano de lembretes: de ajustes + diário, a lista exata do que deve estar agendado. Lógica pura;
- * `agendador.ts` só aplica a lista no aparelho (cancela tudo e agenda de novo, então é idempotente).
+ * `agendador.ts` sincroniza a lista com o aparelho, mantendo os avisos que continuam iguais.
  *
  * - Relato e "Bom dia": uma notificação por dia nos próximos 14 dias (a janela se renova toda vez
- *   que o app abre). Assim o relato de hoje, se já foi respondido, simplesmente não é agendado, e
- *   cada "Bom dia" tem a sua frase. Depois de 14 dias sem abrir o app, os avisos silenciam.
+ *   que o app abre). Se todos os hábitos do dia foram respondidos, não há aviso de relato, e
+ *   cada "Bom dia" tem a sua frase. A janela desses dois avisos dura 14 dias.
  * - "Antes da onda": semanal, no dia e hora aprendidos (`antesDaOnda.ts`).
  * - Marco: uma só, às 09:00 do dia previsto (`marcos.ts`).
  * - Reflexão da semana: semanal, no domingo, na hora escolhida (padrão 19:00); texto que não cita o hábito.
@@ -12,6 +12,7 @@
  */
 import { fraseDoDia, TEXTO_ANTES_DA_ONDA, TEXTO_MARCO, TEXTO_REFLEXAO, TEXTO_RELATO } from '../../conteudo/lembretes';
 import { dataLocal, deslocarDia } from '../datas';
+import { primeiroHabitoSemRelato } from '../relato';
 import type { AjustesLembretes, Fissura, Habito, Relato } from '../tipos';
 import { calcularAntesDaOnda } from './antesDaOnda';
 import { instanteDoDia, lerHorario } from './horario';
@@ -44,24 +45,26 @@ export type EntradaPlano = {
   lembretes: AjustesLembretes;
   /** Nome do disfarce (título de toda notificação). */
   titulo: string;
-  /** Hábito ativo; sem hábito não há relato, "antes da onda" nem marco. */
+  /** Todos os hábitos para saber quando o relato diário está completo. */
+  habitos: Habito[];
+  /** Hábito ativo para "antes da onda" e marcos. */
   habito: Habito | undefined;
   relatos: Relato[];
   fissuras: Fissura[];
 };
 
 export function planejarLembretes(e: EntradaPlano): Notificacao[] {
-  const { agora, lembretes, titulo, habito, relatos, fissuras } = e;
+  const { agora, lembretes, titulo, habito, habitos, relatos, fissuras } = e;
   const hoje = dataLocal(agora);
   const lista: Notificacao[] = [];
 
-  if (habito && lembretes.relato.ligado) {
+  if (lembretes.relato.ligado) {
     const { hora, minuto } = lerHorario(lembretes.relato.hora);
-    const respondido = relatos.some((r) => r.dia === hoje);
+    const relatosPorDia = new Map(relatos.map((relato) => [relato.dia, relato]));
     for (let i = 0; i < DIAS_JANELA; i++) {
       const dia = deslocarDia(hoje, i);
       const em = instanteDoDia(dia, hora, minuto);
-      if (em <= agora || (i === 0 && respondido)) continue;
+      if (em <= agora || !primeiroHabitoSemRelato(habitos, dia, relatosPorDia.get(dia))) continue;
       lista.push({
         id: `relato-${dia}`,
         tipo: 'relato',

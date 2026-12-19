@@ -37,6 +37,7 @@ const entrada = (p: Partial<EntradaPlano> = {}): EntradaPlano => ({
   agora: em('2026-11-26', 10),
   lembretes: TODOS,
   titulo: 'Diário',
+  habitos: [habito],
   habito,
   relatos: [],
   fissuras: [],
@@ -66,6 +67,22 @@ describe('planejarLembretes', () => {
     const relatos = l.filter((n) => n.tipo === 'relato');
     expect(relatos).toHaveLength(DIAS_JANELA - 1);
     expect(relatos[0].id).toBe('relato-2026-11-27');
+  });
+
+  it('mantém o lembrete quando só um dos hábitos foi respondido', () => {
+    const outro = { ...habito, id: 'h2', apelido: 'Fôlego' };
+    const parcial = relato('2026-11-26');
+    const base = { habitos: [habito, outro], relatos: [parcial] };
+    expect(planejarLembretes(entrada(base)).some((n) => n.id === 'relato-2026-11-26')).toBe(true);
+    const completo = { ...parcial, habitos: [...parcial.habitos, { habitoId: 'h2', vontade: 3, usou: false }] };
+    expect(planejarLembretes(entrada({ ...base, relatos: [completo] })).some((n) => n.id === 'relato-2026-11-26')).toBe(false);
+  });
+
+  it('não considera hábito que só começa depois do dia do relato', () => {
+    const futuro = { ...habito, id: 'h2', inicio: '2026-11-27' };
+    const l = planejarLembretes(entrada({ habitos: [habito, futuro], relatos: [relato('2026-11-26')] }));
+    expect(l.some((n) => n.id === 'relato-2026-11-26')).toBe(false);
+    expect(l.some((n) => n.id === 'relato-2026-11-27')).toBe(true);
   });
 
   it('relato de outro dia respondido não pula o de hoje', () => {
@@ -145,7 +162,7 @@ describe('planejarLembretes', () => {
     expect(desligada.some((n) => n.tipo === 'reflexao')).toBe(false);
     const { reflexao: _fora, ...semCampo } = TODOS;
     expect(planejarLembretes(entrada({ lembretes: semCampo })).some((n) => n.tipo === 'reflexao')).toBe(false);
-    expect(planejarLembretes(entrada({ habito: undefined })).some((n) => n.tipo === 'reflexao')).toBe(false);
+    expect(planejarLembretes(entrada({ habito: undefined, habitos: [] })).some((n) => n.tipo === 'reflexao')).toBe(false);
   });
 
   it('o padrão (lembretesDe) já liga a reflexão às 19:00', () => {
@@ -162,7 +179,7 @@ describe('planejarLembretes', () => {
       reflexao: { ligado: false, hora: '19:00' },
     };
     expect(planejarLembretes(entrada({ lembretes: desligado }))).toEqual([]);
-    const semHabito = planejarLembretes(entrada({ habito: undefined }));
+    const semHabito = planejarLembretes(entrada({ habito: undefined, habitos: [] }));
     expect(semHabito.every((n) => n.tipo === 'bomDia')).toBe(true);
   });
 

@@ -9,6 +9,7 @@ import { Platform } from 'react-native';
 import { cores } from '@/theme';
 import type { Notificacao } from './plano';
 import type { Permissao } from './agendador.tipos';
+import { assinaturaNotificacao, reconciliarPlano } from './reconciliar';
 import { ACAO_ABRIR_ONDA, CATEGORIA_ONDA, rotaDaResposta } from './toque';
 
 export type { Permissao } from './agendador.tipos';
@@ -98,18 +99,25 @@ export async function pedirPermissao(): Promise<Permissao> {
   }
 }
 
-/** Cancela tudo do Maré e agenda de novo exatamente o plano recebido. */
+/** Sincroniza apenas o que mudou, evitando janelas sem lembretes a cada ajuste. */
 export async function aplicarPlano(plano: Notificacao[]): Promise<void> {
   await Promise.all([garantirCanal(), garantirCategoria()]);
-  await Notifications.cancelAllScheduledNotificationsAsync();
-  for (const n of plano) {
+  const atuais = await Notifications.getAllScheduledNotificationsAsync();
+  const mudancas = reconciliarPlano(plano, atuais.map((n) => ({
+    id: n.identifier,
+    assinatura: n.content.data?.assinaturaMare,
+  })));
+  for (const id of mudancas.cancelar) {
+    await Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined);
+  }
+  for (const n of mudancas.agendar) {
     try {
       await Notifications.scheduleNotificationAsync({
         identifier: n.id,
         content: {
           title: n.titulo,
           body: n.corpo,
-          data: { rota: n.rota },
+          data: { rota: n.rota, assinaturaMare: assinaturaNotificacao(n) },
           sound: false,
           ...(n.categoria ? { categoryIdentifier: n.categoria } : {}),
         },
@@ -131,11 +139,7 @@ export async function aplicarPlano(plano: Notificacao[]): Promise<void> {
 }
 
 export async function cancelarTudo(): Promise<void> {
-  try {
-    await Notifications.cancelAllScheduledNotificationsAsync();
-  } catch {
-    // Sem módulo nativo (ex.: ambiente sem suporte): nada a cancelar.
-  }
+  await Notifications.cancelAllScheduledNotificationsAsync();
 }
 
 let ultimoTratado: string | null = null;

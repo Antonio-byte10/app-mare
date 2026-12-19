@@ -41,7 +41,6 @@ export async function apagarTudo(): Promise<string[]> {
   await tentar('chaves da IA', apagarTodosSegredos);
   await tentar('fotos', apagarTodasAsFotos);
   await tentar('chave das fotos', apagarChaveDasFotos);
-  await tentar('lembretes', cancelarTodasNotificacoes);
   limparArquivosTemporarios();
   await tentar('reabrir o banco', async () => {
     await useMare.persist.rehydrate();
@@ -49,6 +48,7 @@ export async function apagarTudo(): Promise<string[]> {
       throw new Error('Banco indisponível.');
     }
   });
+  await tentar('lembretes', cancelarTodasNotificacoes);
   if (!falhas.includes('reabrir o banco')) useBloqueio.getState().destravar();
   // O ícone por último: alguns launchers fecham o app ao trocar o ícone, e isso não pode
   // interromper a limpeza (com o app morto no meio, sobraria dado no aparelho).

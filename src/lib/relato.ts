@@ -22,6 +22,11 @@ export const habitosDoDia = (habitos: Habito[], dia: string, existente?: Relato)
   return meta === h.meta ? h : { ...h, meta };
 });
 
+/** Primeira entrada que ainda falta no relato do dia, respeitando o início de cada hábito. */
+export function primeiroHabitoSemRelato(habitos: Habito[], dia: string, existente?: Relato): Habito | undefined {
+  return habitos.find((h) => h.inicio <= dia && !existente?.habitos.some((r) => r.habitoId === h.id));
+}
+
 const VERBOS: Record<TipoHabito, string> = {
   tabaco: 'fumou',
   alcool: 'bebeu',
