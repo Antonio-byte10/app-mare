@@ -19,7 +19,7 @@ O **Maré** ajuda quem quer **parar ou diminuir** três hábitos:
 
 Muitos apps de acompanhamento cobram para funcionar de verdade. Aqui tudo é livre, porque as pessoas merecem isso.
 
-> **Status:** versão 1.0.0 ([o que mudou e o que falta](docs/superpowers/plans/2026-11-27-mare-rumo-1.0.md)). Prontos: núcleo diário, primeiro uso com a avaliação "Como você está", Fissura em 3 passos, "Recomeçar com cuidado", Meu plano, Aprender, Apoio e a conversa com IA (Gemini, ChatGPT ou Claude). Também prontos: lembretes discretos, bloqueio por PIN ou digital, disfarce de nome e ícone e backup cifrado. O APK público sai na página de Releases assim que a chave de lançamento estiver criada ([como](docs/assinatura.md)); até lá, há o APK de teste ([roteiro de conferência](docs/verificacao-android.md)).
+> **Status:** versão de desenvolvimento 1.1.2. As mudanças passam por lint, checagem de tipos, testes automatizados e geração do bundle Android e web no GitHub Actions. [Roteiro e resultados de verificação no Android](docs/verificacao-android.md) · [Assinatura de lançamento](docs/assinatura.md).
 
 ## Por que "Maré"
 
@@ -39,7 +39,7 @@ A maré sobe e desce todo dia, e ninguém chama isso de fracasso. A vontade func
   <img src="docs/telas/dia-a-dia.png" alt="Início com anel de água, relato do dia e diário com calendário" width="100%">
 </p>
 
-- **Diário com calendário:** cada dia ganha uma cor suave, e o deslize aparece em contorno de areia, nunca em vermelho. O app mostra em que dias da semana suas vontades sobem.
+- **Diário com calendário:** cada dia ganha uma cor suave, e o deslize aparece em contorno de areia, nunca em vermelho. Consulte o resumo de cada mês, quantos dias têm relato e a intensidade média da vontade por dia da semana.
 
 <p align="center">
   <img src="docs/telas/fissura.png" alt="Fissura agora: respire, surfe a onda e passou" width="100%">
@@ -47,6 +47,7 @@ A maré sobe e desce todo dia, e ninguém chama isso de fracasso. A vontade func
 
 - **Fissura agora:** um botão no centro do app. Em 3 passos calmos, você respira, surfa a onda lembrando do seu porquê e percebe que passou. Cada fissura vencida conta como conquista.
 - **Minhas ondas:** veja o histórico das pausas no Diário, com filtros de período e hábito, gatilhos, o que ajudou e a intensidade informada antes e depois.
+- **Aprender:** encontre textos por assunto na biblioteca. A busca funciona offline e pesquisa também dentro dos artigos.
 
 <p align="center">
   <img src="docs/telas/ao-redor.png" alt="Notificações discretas, lembretes, conversa com IA e marcos" width="100%">
@@ -108,6 +109,8 @@ Detalhes em [docs/superpowers/plans/2026-11-26-mare-roteiro.md](docs/superpowers
 npm ci
 npm run web        # abre no navegador (modo celular do DevTools)
 npm test           # testes da lógica
+npm run lint       # checagem do código
+npm run typecheck  # checagem de tipos
 npm run apk:teste  # gera um APK de teste em dist/ (precisa do Android SDK)
 ```
 
