@@ -87,4 +87,14 @@ Android 15 (API 35), x86_64, com dados sintéticos. Primeiro APK em `4cc6a9c`, a
 | Banco privado | 12.288 bytes, sem cabeçalho SQLite comum ou marcador sintético legível |
 | Manifesto final | Backup automático desabilitado e ausência das permissões bloqueadas de câmera, microfone e armazenamento |
 
-O APK acima cobre o estado até `492769f`. Os demais commits precisam de um novo APK para conferência nativa. Permanecem pendentes em um celular físico os gestos, as fontes ampliadas, a biometria, a redução de movimento e a entrega de lembretes no horário real. O fluxo de backup e restauração com arquivo também precisa de conferência nativa.
+Depois, novo APK x86_64 (código até `d1c348f`, também 20,2 MB):
+
+| Conferência | Resultado |
+| --- | --- |
+| Biblioteca: localizar um artigo | A busca por `alcool` retornou 5 textos e abriu o artigo sobre álcool, inclusive com o teclado aberto |
+| Toque na escala de vontade | Alterou e salvou valores de 6 e 1 |
+| Exportar backup | Criou arquivo de 1.124 bytes em formato 1, AES-256-GCM, sem o apelido do hábito em texto legível |
+| Importar pelo seletor de arquivos | Rejeitou senha incorreta e, com a senha correta, mostrou resumo com 1 hábito e 1 relato |
+| Restaurar e fechar o app | Recuperou o valor de vontade 6 do backup, que substituiu o valor 1 gravado depois da exportação |
+
+A exclusão de uma cópia temporária cujo arquivo excede o limite foi acrescentada depois desse APK e coberta por teste automatizado em `eba2431`. Permanecem pendentes a restauração de backups com fotos e, em um celular físico, os gestos de arrastar, as fontes ampliadas, a biometria, a redução de movimento e a entrega de lembretes no horário real.
