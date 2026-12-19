@@ -60,6 +60,7 @@ export default function RootLayout() {
           <Stack.Protected guard={onboardingConcluido}>
             <Stack.Screen name="(abas)" />
             <Stack.Screen name="fissura" options={{ animation: 'fade' }} />
+            <Stack.Screen name="ondas" />
             <Stack.Screen name="habito/[id]" />
             <Stack.Screen name="relato/[dia]" />
             <Stack.Screen name="recomecar/[dia]" options={{ animation: 'fade' }} />

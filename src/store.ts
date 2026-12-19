@@ -48,6 +48,7 @@ type Mare = EstadoPersistido & {
   removerPlano: (id: string) => void;
   /** Registra (ou atualiza pelo id) uma passagem pela Fissura. */
   salvarFissura: (f: Fissura) => void;
+  removerFissura: (id: string) => void;
   salvarRecomeco: (r: Recomeco) => void;
   /** Acrescenta uma mensagem à Conversa (guarda só as últimas `MAX_CONVERSA`). */
   adicionarMensagem: (m: MensagemConversa) => void;
@@ -78,6 +79,7 @@ export const useMare = create<Mare>()(
       salvarPlano: (p) => set((e) => ({ planos: inserirOuTrocar(e.planos, p) })),
       removerPlano: (id) => set((e) => ({ planos: e.planos.filter((x) => x.id !== id) })),
       salvarFissura: (f) => set((e) => ({ fissuras: inserirOuTrocar(e.fissuras, f) })),
+      removerFissura: (id) => set((e) => ({ fissuras: e.fissuras.filter((f) => f.id !== id) })),
       salvarRecomeco: (r) => set((e) => ({ recomecos: inserirOuTrocar(e.recomecos, r) })),
       adicionarMensagem: (m) => set((e) => ({ conversa: [...e.conversa, m].slice(-MAX_CONVERSA) })),
       limparConversa: () => set({ conversa: [] }),

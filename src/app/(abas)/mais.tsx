@@ -59,6 +59,13 @@ export default function Mais() {
       />
       <DivisorAjuste />
       <LinhaAjuste
+        titulo="Minhas ondas"
+        subtitulo="as pausas e o que ajudou a atravessar a vontade"
+        icone="onda"
+        onPress={() => router.push('/ondas')}
+      />
+      <DivisorAjuste />
+      <LinhaAjuste
         titulo="Meu plano"
         subtitulo="seus porquês e o que fazer nos momentos difíceis"
         icone="notas"

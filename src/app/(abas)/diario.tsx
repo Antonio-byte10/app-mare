@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { BarrasSemana } from '@/components/BarrasSemana';
 import { Calendario } from '@/components/Calendario';
 import { CartaoGatilhos } from '@/components/CartaoGatilhos';
+import { LinhaAjuste } from '@/components/LinhaAjuste';
 import { SeletorHabito } from '@/components/SeletorHabito';
 import { Tela } from '@/components/Tela';
 import { Texto } from '@/components/Texto';
@@ -79,6 +80,14 @@ export default function Diario() {
 
       <View style={styles.divisor} />
 
+      <LinhaAjuste
+        titulo="Minhas ondas"
+        subtitulo="veja as pausas, gatilhos e o que ajudou"
+        icone="onda"
+        onPress={() => router.push({ pathname: '/ondas', params: { habito: ativo.id } })}
+      />
+      <View style={styles.linha} />
+
       <View style={styles.barras}>
         <BarrasSemana medias={medias} pico={pico} />
       </View>
@@ -104,5 +113,6 @@ const styles = StyleSheet.create({
   chips: { marginTop: 14 },
   calendario: { marginTop: 18 },
   divisor: { height: linha, backgroundColor: cores.line, marginTop: 18 },
+  linha: { height: linha, backgroundColor: cores.line },
   barras: { marginTop: 16 },
 });

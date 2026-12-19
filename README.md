@@ -46,6 +46,7 @@ A maré sobe e desce todo dia, e ninguém chama isso de fracasso. A vontade func
 </p>
 
 - **Fissura agora:** um botão no centro do app. Em 3 passos calmos, você respira, surfa a onda lembrando do seu porquê e percebe que passou. Cada fissura vencida conta como conquista.
+- **Minhas ondas:** veja o histórico das pausas no Diário, com filtros de período e hábito, gatilhos, o que ajudou e a intensidade informada antes e depois.
 
 <p align="center">
   <img src="docs/telas/ao-redor.png" alt="Notificações discretas, lembretes, conversa com IA e marcos" width="100%">
