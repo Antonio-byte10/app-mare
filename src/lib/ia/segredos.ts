@@ -3,7 +3,7 @@ import type { Provedor } from './tipos';
 
 /**
  * Chave de cada provedor e código do servidor ficam no cofre do aparelho (expo-secure-store),
- * nunca no estado do app nem em backup. Todas as funções engolem erros: sem cofre, vira "não tem".
+ * nunca no estado do app nem em backup. Se uma exclusão falhar, a tela informa.
  * Módulo fino, fora dos testes. No navegador vale `segredos.web.ts`, que guarda só em memória.
  */
 const NOME_CHAVE: Record<Provedor, string> = {
@@ -30,5 +30,6 @@ export const gravarCodigoServidor = (valor: string) => SecureStore.setItemAsync(
 
 export async function apagarTodosSegredos(): Promise<void> {
   const nomes = [...Object.values(NOME_CHAVE), NOME_CODIGO];
-  await Promise.all(nomes.map((n) => SecureStore.deleteItemAsync(n).catch(() => undefined)));
+  const resultados = await Promise.allSettled(nomes.map((n) => SecureStore.deleteItemAsync(n)));
+  if (resultados.some((r) => r.status === 'rejected')) throw new Error('Não foi possível apagar todos os segredos.');
 }

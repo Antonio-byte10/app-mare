@@ -2,7 +2,6 @@ import { usePathname } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
 import { AppState, View } from 'react-native';
 import { deveBloquear } from '@/lib/bloqueioRegras';
-import { lerPin } from '@/lib/cofrePin';
 import { bloqueioDe, disfarceDe, protegerTelaDe } from '@/lib/preferencias';
 import { aplicarTelaProtegida } from '@/lib/telaProtegida';
 import { bloqueioSuspenso, useBloqueio } from '@/lib/useBloqueio';
@@ -29,27 +28,16 @@ type Props = {
  */
 export function GuardaPrivacidade({ children, desbloqueado }: Props) {
   const ajustes = useMare((e) => e.ajustes);
-  const setAjustes = useMare((e) => e.setAjustes);
   const { pronto, bloqueado, coberto, ondaPedida, ondaAtiva } = useBloqueio();
   const pathname = usePathname();
   const ligado = bloqueioDe(ajustes).ligado;
 
-  // Ao abrir: se o bloqueio está ligado, começa trancado (a menos que o cofre prove que não há PIN).
+  // Se o bloqueio está ligado, começa trancado. A tela de PIN cuida de carregar o cofre
+  // e de oferecer as formas de recuperação se ele estiver indisponível.
   useEffect(() => {
     const estado = useBloqueio.getState();
     if (estado.pronto) return;
-    if (!ligado) {
-      estado.concluirInicio(false);
-      return;
-    }
-    lerPin().then((pin) => {
-      if (pin === 'erro') estado.concluirInicio(true, true);
-      else if (pin === null) {
-        // Bloqueio ligado sem PIN (cofre limpo): não há como pedir PIN, então desliga em vez de prender a pessoa.
-        setAjustes({ bloqueio: { ...bloqueioDe(useMare.getState().ajustes), ligado: false } });
-        estado.concluirInicio(false);
-      } else estado.concluirInicio(true);
-    });
+    estado.concluirInicio(ligado);
     // Só no começo: ligar o bloqueio depois não tranca a sessão que está aberta.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

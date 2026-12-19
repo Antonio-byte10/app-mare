@@ -257,7 +257,12 @@ export default function AjustesIa() {
       'Desligar',
       async () => {
         cancelar();
-        await apagarTodosSegredos();
+        try {
+          await apagarTodosSegredos();
+        } catch {
+          setResultado({ tipo: 'erro', texto: 'Não consegui apagar todas as chaves. Tente desligar a IA novamente.' });
+          return;
+        }
         setAjustes({ ia: undefined });
         setChave('');
         setCodigo('');

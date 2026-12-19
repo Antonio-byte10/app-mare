@@ -20,7 +20,7 @@ import { confirmar } from '@/lib/confirmar';
 import { criarRegistroPin } from '@/lib/pin';
 import { bloqueioDe, DISFARCES, disfarceDe, protegerTelaDe } from '@/lib/preferencias';
 import type { Disfarce } from '@/lib/tipos';
-import { useMare } from '@/store';
+import { useEstadoEscrita, useMare } from '@/store';
 import { comAlfa, cores, fontes } from '@/theme';
 import { disfarceDisponivel, trocarDisfarce } from '../../modules/disfarce';
 
@@ -71,9 +71,16 @@ export default function Privacidade() {
       'O Maré deixa de pedir PIN ou digital ao abrir, e o PIN guardado é apagado.',
       'Desligar',
       async () => {
-        await apagarPin();
-        setAjustes({ bloqueio: { ...bloqueio, ligado: false } });
-        setStatusBloqueio({ tipo: 'ok', texto: 'Bloqueio desligado.' });
+        try {
+          // Guarda a mudança antes de apagar o único PIN que abre os dados.
+          await setAjustes({ bloqueio: { ...bloqueio, ligado: false } });
+          if (useEstadoEscrita.getState().falhou) throw new Error('Ajuste não guardado.');
+          await apagarPin();
+          setStatusBloqueio({ tipo: 'ok', texto: 'Bloqueio desligado.' });
+        } catch {
+          await setAjustes({ bloqueio });
+          setStatusBloqueio({ tipo: 'erro', texto: 'Não consegui desligar o bloqueio com segurança. Tente de novo.' });
+        }
       },
       false,
     );

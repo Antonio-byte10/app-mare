@@ -8,7 +8,8 @@ const NOME = 'mare.bloqueio.pin';
 
 export async function lerPin(): Promise<RegistroPin | null | 'erro'> {
   try {
-    return lerRegistroPin(localStorage.getItem(NOME));
+    const bruto = localStorage.getItem(NOME);
+    return bruto === null ? null : lerRegistroPin(bruto) ?? 'erro';
   } catch {
     return 'erro';
   }
@@ -19,9 +20,5 @@ export const gravarPin = async (r: RegistroPin) => {
 };
 
 export async function apagarPin(): Promise<void> {
-  try {
-    localStorage.removeItem(NOME);
-  } catch {
-    // Sem localStorage: não há o que apagar.
-  }
+  localStorage.removeItem(NOME);
 }

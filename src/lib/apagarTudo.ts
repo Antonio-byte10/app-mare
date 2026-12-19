@@ -13,8 +13,9 @@ import { useMare } from '@/store';
  * e o código da IA, as fotos dos porquês e a chave delas, os lembretes agendados e o disfarce do ícone (este por último). Depois disso o app volta ao
  * primeiro uso, sem bloqueio. Só chamar depois de a pessoa confirmar duas vezes.
  *
- * Cada etapa é tentada mesmo que a anterior falhe, para apagar o máximo possível; devolve o nome
- * das etapas que falharam (vazio = tudo apagado).
+ * Primeiro apaga o banco: se ele continuar disponível, o PIN e o bloqueio precisam continuar
+ * protegendo os registros. Depois tenta remover todos os demais arquivos e segredos.
+ * Devolve os nomes das etapas que falharam (vazio = tudo apagado).
  */
 export async function apagarTudo(): Promise<string[]> {
   const falhas: string[] = [];
@@ -25,19 +26,30 @@ export async function apagarTudo(): Promise<string[]> {
       falhas.push(nome);
     }
   };
-  // O PIN e os segredos primeiro: se algo travar depois, o que é mais sensível já saiu.
+  try {
+    await recomecarDoZero();
+  } catch {
+    // O banco pode continuar existindo. Reabre sem alterar o PIN nem destravar a sessão.
+    try {
+      await useMare.persist.rehydrate();
+    } catch {
+      // A tela de recuperação oferece uma nova tentativa.
+    }
+    return ['banco de dados'];
+  }
   await tentar('PIN', apagarPin);
   await tentar('chaves da IA', apagarTodosSegredos);
   await tentar('fotos', apagarTodasAsFotos);
   await tentar('chave das fotos', apagarChaveDasFotos);
   await tentar('lembretes', cancelarTodasNotificacoes);
   limparArquivosTemporarios();
-  await tentar('banco de dados', async () => {
-    await recomecarDoZero();
-    // Reabre um banco novo e vazio: o estado em memória volta ao de quem acabou de instalar.
+  await tentar('reabrir o banco', async () => {
     await useMare.persist.rehydrate();
+    if (!useMare.persist.hasHydrated() || useMare.getState().erroArmazenamento) {
+      throw new Error('Banco indisponível.');
+    }
   });
-  useBloqueio.getState().destravar();
+  if (!falhas.includes('reabrir o banco')) useBloqueio.getState().destravar();
   // O ícone por último: alguns launchers fecham o app ao trocar o ícone, e isso não pode
   // interromper a limpeza (com o app morto no meio, sobraria dado no aparelho).
   await tentar('disfarce', () => trocarDisfarce('mare'));

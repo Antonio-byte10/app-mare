@@ -61,7 +61,6 @@ export function TelaBloqueio() {
   const { height } = useWindowDimensions();
   const compacto = height < 700;
   const ajustes = useMare((e) => e.ajustes);
-  const setAjustes = useMare((e) => e.setAjustes);
   const bloqueio = bloqueioDe(ajustes);
   const nome = nomeDisfarce(ajustes);
   const rodada = useBloqueio((e) => e.rodada);
@@ -91,14 +90,7 @@ export function TelaBloqueio() {
     setLeitura((n) => n + 1);
   };
 
-  // Sem PIN guardado não há como pedir PIN: o bloqueio não faria sentido e ninguém fica preso.
-  useEffect(() => {
-    if (registro === null) {
-      setAjustes({ bloqueio: { ...bloqueio, ligado: false } });
-      useBloqueio.getState().destravar();
-    }
-  }, [registro, bloqueio, setAjustes]);
-
+  const semPin = registro === null || registro === 'erro';
   const objeto = registro && registro !== 'erro' ? registro : null;
   const restante = objeto ? restanteDaEspera(objeto, agora) : 0;
   useEffect(() => {
@@ -109,10 +101,12 @@ export function TelaBloqueio() {
 
   const usarBiometria = bloqueio.biometria && bioOk;
   const entrarComBiometria = useCallback(async () => {
+    const tentativa = useBloqueio.getState().rodada;
     if (!(await autenticarBiometria(`Abrir ${nome}`))) return;
+    if (useBloqueio.getState().rodada !== tentativa) return;
     // Acertar pela digital não é adivinhar: o contador de erros do PIN recomeça.
     if (objeto && objeto.falhas > 0) await gravarPin({ ...objeto, falhas: 0, bloqueadoAte: 0 }).catch(() => undefined);
-    useBloqueio.getState().destravar();
+    if (useBloqueio.getState().rodada === tentativa) useBloqueio.getState().destravar();
   }, [nome, objeto]);
 
   useEffect(() => {
@@ -120,7 +114,7 @@ export function TelaBloqueio() {
   }, []);
   // Oferece a digital ao abrir a tela (uma vez por trancada, assim que o cofre respondeu). Também com o
   // cofre em 'erro' (registro ilegível): a digital não depende de ler o PIN e é a saída de quem a ativou.
-  const pinLido = registro !== undefined && registro !== null;
+  const pinLido = registro !== undefined;
   useEffect(() => {
     if (usarBiometria && pinLido) entrarComBiometria();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -139,8 +133,13 @@ export function TelaBloqueio() {
 
   const conferir = async (digitado: string) => {
     if (!objeto) return;
+    const tentativa = useBloqueio.getState().rodada;
     setVerificando(true);
     const t = await tentarPin(digitado, objeto, Date.now());
+    if (useBloqueio.getState().rodada !== tentativa) {
+      setVerificando(false);
+      return;
+    }
     setPin('');
     if (t.registro !== objeto) {
       // Grava antes de seguir: fechar o app no meio não pode zerar o contador de erros.
@@ -150,7 +149,7 @@ export function TelaBloqueio() {
     setAgora(Date.now());
     setVerificando(false);
     if (t.resultado === 'ok') {
-      useBloqueio.getState().destravar();
+      if (useBloqueio.getState().rodada === tentativa) useBloqueio.getState().destravar();
       return;
     }
     setErrou(true);
@@ -190,7 +189,7 @@ export function TelaBloqueio() {
   };
 
   let mensagem = '';
-  if (registro === 'erro') mensagem = 'Não consegui acessar o cofre deste aparelho. Tente de novo.';
+  if (semPin) mensagem = 'O PIN guardado está indisponível. Tente de novo ou use a biometria, se estiver configurada.';
   else if (restante > 0) mensagem = `Muitas tentativas. Tente de novo em ${formatarEspera(restante)}.`;
   else if (errou) {
     mensagem = 'PIN incorreto.';
@@ -231,7 +230,7 @@ export function TelaBloqueio() {
     );
   }
 
-  const aguardando = registro === undefined || verificando || restante > 0 || registro === 'erro';
+  const aguardando = !objeto || verificando || restante > 0;
 
   return (
     <Fundo variante="abertura" style={StyleSheet.absoluteFill}>
@@ -269,7 +268,7 @@ export function TelaBloqueio() {
             </Texto>
           ) : null}
         </View>
-        {registro === 'erro' ? (
+        {semPin ? (
           <Botao variante="texto" onPress={carregar}>
             Tentar de novo
           </Botao>

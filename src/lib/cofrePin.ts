@@ -23,5 +23,5 @@ export async function lerPin(): Promise<RegistroPin | null | 'erro'> {
 export const gravarPin = (r: RegistroPin) => SecureStore.setItemAsync(NOME, serializarRegistroPin(r));
 
 export async function apagarPin(): Promise<void> {
-  await SecureStore.deleteItemAsync(NOME).catch(() => undefined);
+  await SecureStore.deleteItemAsync(NOME);
 }

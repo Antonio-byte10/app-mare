@@ -15,11 +15,9 @@ type Bloqueio = {
   ondaPedida: boolean;
   /** Só a Fissura está liberada (sem desbloquear o resto). Sai ao deixar a `/fissura`. */
   ondaAtiva: boolean;
-  /** O cofre não respondeu ao ler o PIN: a tela de bloqueio avisa e oferece tentar de novo. */
-  erroCofre: boolean;
   /** Muda a cada trancada, para a tela de bloqueio recomeçar do zero. */
   rodada: number;
-  concluirInicio: (bloquear: boolean, erroCofre?: boolean) => void;
+  concluirInicio: (bloquear: boolean) => void;
   travar: () => void;
   destravar: () => void;
   cobrir: (coberto: boolean) => void;
@@ -33,11 +31,10 @@ export const useBloqueio = create<Bloqueio>()((set) => ({
   coberto: false,
   ondaPedida: false,
   ondaAtiva: false,
-  erroCofre: false,
   rodada: 0,
-  concluirInicio: (bloquear, erroCofre = false) => set((e) => ({ pronto: true, bloqueado: bloquear, erroCofre, rodada: e.rodada + 1 })),
+  concluirInicio: (bloquear) => set((e) => ({ pronto: true, bloqueado: bloquear, rodada: e.rodada + 1 })),
   travar: () => set((e) => ({ bloqueado: true, ondaAtiva: false, ondaPedida: false, rodada: e.rodada + 1 })),
-  destravar: () => set({ bloqueado: false, coberto: false, ondaAtiva: false, ondaPedida: false, erroCofre: false }),
+  destravar: () => set({ bloqueado: false, coberto: false, ondaAtiva: false, ondaPedida: false }),
   cobrir: (coberto) => set({ coberto }),
   pedirOnda: () => set({ ondaPedida: true }),
   ativarOnda: () => set({ ondaPedida: false, ondaAtiva: true }),
