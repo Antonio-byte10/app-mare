@@ -17,7 +17,7 @@ describe('obterChave', () => {
     const cofre = cofreFalso();
     const gerar = vi.fn(() => 'chave-nova');
     const r = await obterChave(cofre, false, gerar);
-    expect(r).toEqual({ chave: 'chave-nova', recomecou: false });
+    expect(r).toBe('chave-nova');
     expect(gerar).toHaveBeenCalledTimes(1);
     expect(cofre.dados.get('mare.db.key')).toBe('chave-nova');
   });
@@ -26,14 +26,15 @@ describe('obterChave', () => {
     const cofre = cofreFalso({ 'mare.db.key': 'chave-antiga' });
     const gerar = vi.fn(() => 'outra');
     const r = await obterChave(cofre, true, gerar);
-    expect(r).toEqual({ chave: 'chave-antiga', recomecou: false });
+    expect(r).toBe('chave-antiga');
     expect(gerar).not.toHaveBeenCalled();
   });
 
-  it('sem chave mas com banco existente: gera nova chave e recomeça', async () => {
+  it('sem chave mas com banco existente: não gera outra nem altera o cofre', async () => {
     const cofre = cofreFalso();
-    const r = await obterChave(cofre, true, () => 'chave-nova');
-    expect(r).toEqual({ chave: 'chave-nova', recomecou: true });
-    expect(cofre.dados.get('mare.db.key')).toBe('chave-nova');
+    const gerar = vi.fn(() => 'chave-nova');
+    await expect(obterChave(cofre, true, gerar)).rejects.toThrow();
+    expect(gerar).not.toHaveBeenCalled();
+    expect(cofre.dados.has('mare.db.key')).toBe(false);
   });
 });

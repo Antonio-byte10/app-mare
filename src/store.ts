@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { criarArmazenamento, falhaAoAbrir, observarEscrita, recomecouDoZero } from './lib/armazenamento';
+import { criarArmazenamento, falhaAoAbrir, observarEscrita } from './lib/armazenamento';
 import { protegerVersao } from './lib/guardaVersao';
 import {
   aplicarHabito,
@@ -33,8 +33,6 @@ export { migrar } from './lib/estado';
 export type { Ajustes, EstadoPersistido } from './lib/estado';
 
 type Mare = EstadoPersistido & {
-  /** Não é persistido: vem de `recomecouDoZero()` ao carregar. */
-  avisoRecomeco: boolean;
   /** Não é persistido: `true` se o banco não abriu; nada é lido nem gravado até recomeçar. */
   erroArmazenamento: boolean;
   /** Não é persistido: `true` enquanto as gravações estiverem falhando (ex.: armazenamento cheio). */
@@ -45,7 +43,6 @@ type Mare = EstadoPersistido & {
   setAjustes: (p: Partial<Ajustes>) => void;
   /** Troca todos os dados de uma vez (restaurar backup). Quem chama monta o estado com `aplicarRestauracao`. */
   substituirEstado: (e: EstadoPersistido) => void;
-  dispensarAvisoRecomeco: () => void;
   salvarAvaliacao: (a: Avaliacao) => void;
   salvarPorque: (p: Porque) => void;
   removerPorque: (id: string) => void;
@@ -65,13 +62,12 @@ type Mare = EstadoPersistido & {
 const guardaVersao = protegerVersao(criarArmazenamento());
 
 /** Campos que só existem na sessão e nunca vão para o disco. */
-const EFEMEROS = ['avisoRecomeco', 'erroArmazenamento', 'erroEscrita'] as const;
+const EFEMEROS = ['erroArmazenamento', 'erroEscrita'] as const;
 
 export const useMare = create<Mare>()(
   persist(
     (set) => ({
       ...estadoInicial(),
-      avisoRecomeco: false,
       erroArmazenamento: false,
       erroEscrita: false,
       salvarHabito: (h) => set((e) => aplicarHabito(e, h)),
@@ -79,7 +75,6 @@ export const useMare = create<Mare>()(
       salvarRelato: (r) => set((e) => aplicarRelato(e, r)),
       setAjustes: (p) => set((e) => ({ ajustes: { ...e.ajustes, ...p } })),
       substituirEstado: (novo) => set({ ...novo }),
-      dispensarAvisoRecomeco: () => set({ avisoRecomeco: false }),
       salvarAvaliacao: (a) => set((e) => ({ avaliacoes: inserirOuTrocar(e.avaliacoes, a) })),
       salvarPorque: (p) => set((e) => ({ porques: inserirOuTrocar(e.porques, p) })),
       removerPorque: (id) => set((e) => ({ porques: e.porques.filter((x) => x.id !== id) })),
@@ -104,7 +99,6 @@ export const useMare = create<Mare>()(
         const mesclado = mesclar(persistido, atual);
         return {
           ...(mesclado ?? atual),
-          avisoRecomeco: recomecouDoZero(),
           erroArmazenamento: mesclado === null || falhaAoAbrir() || guardaVersao.futura() || guardaVersao.ilegivel(),
         };
       },

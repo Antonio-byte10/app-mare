@@ -1,9 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AnelAgua } from '@/components/AnelAgua';
 import { Botao } from '@/components/Botao';
-import { Icone } from '@/components/Icone';
 import { LinhaPendente } from '@/components/LinhaPendente';
 import { SeletorHabito } from '@/components/SeletorHabito';
 import { Tela } from '@/components/Tela';
@@ -35,8 +34,6 @@ export default function Inicio() {
   const fissuras = useMare((e) => e.fissuras);
   const recomecos = useMare((e) => e.recomecos);
   const ajustes = useMare((e) => e.ajustes);
-  const avisoRecomeco = useMare((e) => e.avisoRecomeco);
-  const dispensarAviso = useMare((e) => e.dispensarAvisoRecomeco);
   const setAjustes = useMare((e) => e.setAjustes);
   const router = useRouter();
   const agora = useAgora();
@@ -53,7 +50,6 @@ export default function Inicio() {
   if (!ativo || !resumo) {
     return (
       <Tela>
-        {avisoRecomeco ? <FaixaRecomeco aoDispensar={dispensarAviso} /> : null}
         <Vazio />
       </Tela>
     );
@@ -71,7 +67,6 @@ export default function Inicio() {
   });
   // Só uma sugestão por vez, para o Início não virar uma lista de tarefas.
   const sugestao = escolherSugestao({
-    avisoRecomeco,
     dicaOnda: ajustes.dicaOndaVista !== true,
     pendente: pendente !== null,
     reflexao: mostrarReflexao,
@@ -82,8 +77,6 @@ export default function Inicio() {
 
   return (
     <Tela rolavel>
-      {sugestao === 'recomeco' ? <FaixaRecomeco aoDispensar={dispensarAviso} /> : null}
-
       <View>
         <Texto tipo="legenda" style={styles.data}>
           {dataPorExtenso(agora)}
@@ -210,26 +203,6 @@ function CartaoBackup({ aoFazer, aoAdiar }: { aoFazer: () => void; aoAdiar: () =
   );
 }
 
-/** Faixa dispensável: o Maré começou do zero porque a chave dos dados antigos sumiu. */
-function FaixaRecomeco({ aoDispensar }: { aoDispensar: () => void }) {
-  return (
-    <View style={styles.faixa} accessibilityRole="alert">
-      <Texto tipo="legenda" style={styles.faixaTexto}>
-        Não encontramos a chave dos seus dados antigos, então o Maré começou do zero.
-      </Texto>
-      <Pressable
-        onPress={aoDispensar}
-        accessibilityRole="button"
-        accessibilityLabel="Dispensar aviso"
-        hitSlop={12}
-        style={styles.faixaFechar}
-      >
-        <Icone nome="fechar" tamanho={18} cor={cores.muted} />
-      </Pressable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   data: { fontSize: 13, lineHeight: 18 },
   saudacao: { fontSize: 24, lineHeight: 29, marginTop: 4 },
@@ -237,20 +210,6 @@ const styles = StyleSheet.create({
   faltam: { textAlign: 'center', marginTop: 10 },
   destaque: { fontFamily: fontes.uiForte },
   pendenteOculto: { marginTop: 22 },
-  faixa: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    paddingLeft: 14,
-    marginBottom: 14,
-    borderRadius: raio.md,
-    backgroundColor: comAlfa(cores.sand, 0.07),
-    borderWidth: 1,
-    borderColor: comAlfa(cores.sand, 0.28),
-  },
-  faixaTexto: { flex: 1, color: cores.text },
-  faixaFechar: { padding: 4 },
   cartaoBackup: {
     gap: 10,
     padding: 14,

@@ -167,17 +167,16 @@ describe('heroContador', () => {
 });
 
 describe('escolherSugestao', () => {
-  const nada = { avisoRecomeco: false, dicaOnda: false, pendente: false, reflexao: false, backup: false };
+  const nada = { dicaOnda: false, pendente: false, reflexao: false, backup: false };
 
   it('sem nada a sugerir: null', () => {
     expect(escolherSugestao(nada)).toBeNull();
   });
 
-  it('só uma por vez, na ordem recomeço > dica da onda > pendente > reflexão > backup', () => {
-    const tudo = { avisoRecomeco: true, dicaOnda: true, pendente: true, reflexao: true, backup: true };
-    expect(escolherSugestao(tudo)).toBe('recomeco');
-    expect(escolherSugestao({ ...tudo, avisoRecomeco: false })).toBe('dica-onda');
-    expect(escolherSugestao({ ...tudo, avisoRecomeco: false, dicaOnda: false })).toBe('pendente');
+  it('só uma por vez, na ordem dica da onda > pendente > reflexão > backup', () => {
+    const tudo = { dicaOnda: true, pendente: true, reflexao: true, backup: true };
+    expect(escolherSugestao(tudo)).toBe('dica-onda');
+    expect(escolherSugestao({ ...tudo, dicaOnda: false })).toBe('pendente');
     expect(escolherSugestao({ ...nada, reflexao: true, backup: true })).toBe('reflexao');
     expect(escolherSugestao({ ...nada, backup: true })).toBe('backup');
   });

@@ -17,7 +17,7 @@ function memoria(inicial: Record<string, string> = {}) {
   return { dados, storage };
 }
 
-const salvo = (version: number) => JSON.stringify({ state: { habitos: [{ id: 'a' }] }, version });
+const salvo = (version: number) => JSON.stringify({ state: { habitos: [{ id: 'a' }], relatos: [] }, version });
 
 describe('protegerVersao', () => {
   it('versão atual passa direto, sem trava', async () => {
@@ -62,5 +62,21 @@ describe('protegerVersao', () => {
     delete dados.mare;
     expect(await g.storage.getItem('mare')).toBeNull();
     expect(g.ilegivel()).toBe(false);
+  });
+
+  it.each([
+    'null', '[]', '{}',
+    '{"version":0,"state":{"habitos":[],"relatos":[]}}',
+    '{"version":1.5,"state":{"habitos":[],"relatos":[]}}',
+    '{"version":"2","state":{"habitos":[],"relatos":[]}}',
+    '{"version":2,"state":{"habitos":[]}}',
+    '{"version":2,"state":{"habitos":null,"relatos":[]}}',
+  ])('preserva JSON com envelope inválido: %s', async (valor) => {
+    const { storage, dados } = memoria({ mare: valor });
+    const g = protegerVersao(storage);
+    expect(await g.storage.getItem('mare')).toBeNull();
+    expect(g.ilegivel()).toBe(true);
+    await g.storage.setItem('mare', salvo(VERSAO_ESTADO));
+    expect(dados.mare).toBe(valor);
   });
 });

@@ -18,13 +18,6 @@ function gerarChave(): string {
   return Array.from(Crypto.getRandomBytes(32), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-let recomecou = false;
-
-/** `true` depois de abrir quando a chave tinha sumido e o banco antigo foi apagado. */
-export function recomecouDoZero(): boolean {
-  return recomecou;
-}
-
 function arquivoDoBanco(): File {
   return new File(`file://${SQLite.defaultDatabaseDirectory}/${NOME_BANCO}`);
 }
@@ -32,23 +25,17 @@ function arquivoDoBanco(): File {
 let conexao: SQLite.SQLiteDatabase | undefined;
 
 async function abrir(): Promise<SQLite.SQLiteDatabase> {
-  const resultado = await obterChave(cofre, arquivoDoBanco().exists, gerarChave);
-  recomecou = resultado.recomecou;
-  // Sem a chave antiga o banco existente não abre mais: apaga e começa outro.
-  if (resultado.recomecou) await SQLite.deleteDatabaseAsync(NOME_BANCO);
+  const chave = await obterChave(cofre, arquivoDoBanco().exists, gerarChave);
 
   // A chave é hexadecimal gerada por nós; o formato x'...' é a chave crua do SQLCipher.
-  if (!/^[0-9a-f]+$/.test(resultado.chave)) throw new Error('Chave do banco em formato inesperado.');
+  if (!/^[0-9a-f]{64}$/.test(chave)) throw new Error('Chave do banco em formato inesperado.');
   const db = await SQLite.openDatabaseAsync(NOME_BANCO);
-  // O PRAGMA key precisa ser o primeiro comando da conexão.
-  await db.execAsync(`PRAGMA key = "x'${resultado.chave}'"`);
-  // Sem SQLCipher no binário o PRAGMA key é ignorado em silêncio e o banco ficaria aberto.
-  const cifra = await db.getFirstAsync<{ cipher_version: string }>('PRAGMA cipher_version');
-  if (!cifra?.cipher_version) {
-    await db.closeAsync();
-    throw new Error('SQLCipher indisponível: o banco não seria criptografado.');
-  }
   try {
+    // O PRAGMA key precisa ser o primeiro comando da conexão.
+    await db.execAsync(`PRAGMA key = "x'${chave}'"`);
+    // Sem SQLCipher no binário o PRAGMA key é ignorado em silêncio.
+    const cifra = await db.getFirstAsync<{ cipher_version: string }>('PRAGMA cipher_version');
+    if (!cifra?.cipher_version) throw new Error('SQLCipher indisponível.');
     // Com a chave errada é aqui que aparece "file is not a database".
     await db.execAsync('CREATE TABLE IF NOT EXISTS kv (chave TEXT PRIMARY KEY NOT NULL, valor TEXT)');
   } catch (erro) {
@@ -95,16 +82,28 @@ export function falhaAoAbrir(): boolean {
   return protegido.falhou();
 }
 
+async function fechar(): Promise<void> {
+  const aberta = conexao;
+  if (aberta) await aberta.closeAsync();
+  conexao = undefined;
+}
+
+/** Fecha a conexão e permite tentar abrir os mesmos dados novamente. */
+export async function tentarAbrirNovamente(): Promise<void> {
+  await fechar();
+  protegido.reiniciar();
+}
+
 /**
  * Apaga o banco e a chave. Só deve ser chamada por uma ação explícita da pessoa.
  * Depois, `useMare.persist.rehydrate()` abre um banco novo.
  */
 export async function recomecarDoZero(): Promise<void> {
-  const aberta = conexao;
-  conexao = undefined;
-  await aberta?.closeAsync().catch(() => undefined);
-  if (arquivoDoBanco().exists) await SQLite.deleteDatabaseAsync(NOME_BANCO);
-  await SecureStore.deleteItemAsync(NOME_CHAVE);
-  recomecou = false;
-  protegido.reiniciar();
+  await fechar();
+  try {
+    if (arquivoDoBanco().exists) await SQLite.deleteDatabaseAsync(NOME_BANCO);
+    await SecureStore.deleteItemAsync(NOME_CHAVE);
+  } finally {
+    protegido.reiniciar();
+  }
 }

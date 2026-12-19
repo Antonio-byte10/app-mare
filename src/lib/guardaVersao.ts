@@ -1,11 +1,15 @@
 import type { StateStorage } from 'zustand/middleware';
 import { ehVersaoFutura } from './estado';
 
+function ehObjeto(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+}
+
 /**
  * Protege dados gravados por uma versão mais nova do app. Se o que está salvo tem `version`
  * maior que a atual, a leitura devolve `null` (o app não interpreta nem troca por vazio) e as
  * escritas viram no-op, para que um app antigo nunca sobrescreva dados que não entende.
- * JSON ilegível recebe a mesma proteção. Cada leitura reavalia a trava.
+ * JSON ou envelope inválido recebem a mesma proteção. Cada leitura reavalia a trava.
  */
 export function protegerVersao(base: StateStorage): { storage: StateStorage; futura: () => boolean; ilegivel: () => boolean } {
   let futura = false;
@@ -18,9 +22,17 @@ export function protegerVersao(base: StateStorage): { storage: StateStorage; fut
       if (bruto === null) return null;
       try {
         const lido: unknown = JSON.parse(bruto);
-        const versao = typeof lido === 'object' && lido !== null ? (lido as { version?: unknown }).version : undefined;
+        const versao = ehObjeto(lido) ? lido.version : undefined;
         if (typeof versao === 'number' && ehVersaoFutura(versao)) {
           futura = true;
+          return null;
+        }
+        if (
+          !ehObjeto(lido) || !ehObjeto(lido.state) ||
+          (versao !== undefined && (typeof versao !== 'number' || !Number.isInteger(versao) || versao < 1)) ||
+          !Array.isArray(lido.state.habitos) || !Array.isArray(lido.state.relatos)
+        ) {
+          ilegivel = true;
           return null;
         }
       } catch {

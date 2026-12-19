@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { recomecarDoZero } from '@/lib/armazenamento';
+import { apagarTudo } from '@/lib/apagarTudo';
+import { tentarAbrirNovamente } from '@/lib/armazenamento';
 import { confirmar } from '@/lib/confirmar';
 import { useMare } from '@/store';
 import { cores } from '@/theme';
@@ -13,8 +14,22 @@ import { Texto } from './Texto';
  * apagado: só a pessoa decide recomeçar, e só depois de confirmar.
  */
 export function AvisoDados() {
-  const [apagando, setApagando] = useState(false);
-  const [falhou, setFalhou] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState('');
+
+  const tentar = async () => {
+    setOcupado(true);
+    setErro('');
+    try {
+      await tentarAbrirNovamente();
+      await useMare.persist.rehydrate();
+      if (useMare.getState().erroArmazenamento) setErro('Os dados continuam indisponíveis. Tente mais tarde.');
+    } catch {
+      setErro('Não foi possível abrir os dados agora. Tente mais tarde.');
+    } finally {
+      setOcupado(false);
+    }
+  };
 
   const recomecar = () => {
     confirmar(
@@ -22,15 +37,15 @@ export function AvisoDados() {
       'Isso apaga todos os registros deste aparelho e não pode ser desfeito.',
       'Apagar e começar',
       async () => {
-        setApagando(true);
-        setFalhou(false);
+        setOcupado(true);
+        setErro('');
         try {
-          await recomecarDoZero();
-          await useMare.persist.rehydrate();
+          const falhas = await apagarTudo();
+          if (falhas.length > 0) setErro('Não foi possível apagar todos os dados. Tente de novo.');
         } catch {
-          setFalhou(true);
+          setErro('Não foi possível recomeçar agora. Tente de novo.');
         } finally {
-          setApagando(false);
+          setOcupado(false);
         }
       },
     );
@@ -43,14 +58,17 @@ export function AvisoDados() {
         Não conseguimos abrir seus dados neste aparelho. Nada foi apagado.
       </Texto>
       <Texto tipo="legenda" style={styles.apoio}>
-        Se preferir, você pode recomeçar do zero. Só acontece se você confirmar.
+        Você pode tentar abrir seus registros novamente ou recomeçar do zero, se preferir.
       </Texto>
-      {falhou ? (
+      {erro ? (
         <Texto tipo="legenda" cor={cores.sand} accessibilityLiveRegion="polite" style={styles.apoio}>
-          Não foi possível recomeçar agora. Tente de novo.
+          {erro}
         </Texto>
       ) : null}
-      <Botao variante="secundario" onPress={recomecar} desabilitado={apagando} style={styles.botao}>
+      <Botao onPress={tentar} desabilitado={ocupado} style={styles.botao}>
+        Tentar abrir novamente
+      </Botao>
+      <Botao variante="texto" onPress={recomecar} desabilitado={ocupado} style={styles.botao}>
         Começar do zero
       </Botao>
     </View>

@@ -7,18 +7,18 @@ export interface Cofre {
 export const NOME_CHAVE = 'mare.db.key';
 
 /**
- * Devolve a chave do banco. Se o cofre não tem chave, gera uma nova e grava.
- * Se nesse caso o arquivo do banco já existia, ele não abre mais com a chave nova:
- * `recomecou` fica `true` para o chamador apagar o arquivo antigo e avisar a pessoa.
+ * Gera uma chave somente para um banco novo. Se o banco já existe e o cofre não
+ * devolveu sua chave, preserva os dois para que a pessoa possa tentar novamente.
  */
 export async function obterChave(
   cofre: Cofre,
   bancoExiste: boolean,
   gerar: () => string,
-): Promise<{ chave: string; recomecou: boolean }> {
+): Promise<string> {
   const existente = await cofre.ler(NOME_CHAVE);
-  if (existente) return { chave: existente, recomecou: false };
+  if (existente) return existente;
+  if (bancoExiste) throw new Error('Chave do banco indisponível.');
   const chave = gerar();
   await cofre.gravar(NOME_CHAVE, chave);
-  return { chave, recomecou: bancoExiste };
+  return chave;
 }

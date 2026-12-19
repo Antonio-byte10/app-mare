@@ -119,10 +119,9 @@ export function heroContador(sequencia: number, totalLivres: number): HeroContad
 }
 
 /** Sugestões que o Início pode mostrar; só uma por vez. */
-export type SugestaoInicio = 'recomeco' | 'dica-onda' | 'pendente' | 'reflexao' | 'backup';
+export type SugestaoInicio = 'dica-onda' | 'pendente' | 'reflexao' | 'backup';
 
 export type EntradaSugestaoInicio = {
-  avisoRecomeco: boolean;
   dicaOnda: boolean;
   pendente: boolean;
   reflexao: boolean;
@@ -131,11 +130,10 @@ export type EntradaSugestaoInicio = {
 
 /**
  * Escolhe UMA sugestão para o Início, para a tela não virar uma lista de tarefas.
- * Prioridade: aviso de recomeço, dica da onda (só na primeira vez), relatos pendentes,
+ * Prioridade: dica da onda (só na primeira vez), relatos pendentes,
  * reflexão da semana, backup.
  */
 export function escolherSugestao(e: EntradaSugestaoInicio): SugestaoInicio | null {
-  if (e.avisoRecomeco) return 'recomeco';
   if (e.dicaOnda) return 'dica-onda';
   if (e.pendente) return 'pendente';
   if (e.reflexao) return 'reflexao';

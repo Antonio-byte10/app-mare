@@ -1,28 +1,32 @@
 import type { StateStorage } from 'zustand/middleware';
+import { protegerArmazenamento } from './protegido';
 
 // Somente desenvolvimento: no navegador os dados ficam em localStorage, sem criptografia.
 // O app de verdade é só Android.
-export function criarArmazenamento(): StateStorage {
-  return {
-    getItem: (nome) => localStorage.getItem(nome),
-    setItem: (nome, valor) => localStorage.setItem(nome, valor),
-    removeItem: (nome) => localStorage.removeItem(nome),
-  };
-}
+const protegido = protegerArmazenamento(async () => ({
+  getItem: (nome) => localStorage.getItem(nome),
+  setItem: (nome, valor) => localStorage.setItem(nome, valor),
+  removeItem: (nome) => localStorage.removeItem(nome),
+}));
 
-export function recomecouDoZero(): boolean {
-  return false;
+export function criarArmazenamento(): StateStorage {
+  return protegido.storage;
 }
 
 export function falhaAoAbrir(): boolean {
-  return false;
+  return protegido.falhou();
 }
 
-export function observarEscrita(_fn: (falhou: boolean) => void): () => void {
-  return () => undefined;
+export function observarEscrita(fn: (falhou: boolean) => void): () => void {
+  return protegido.aoMudarEscrita(fn);
+}
+
+export async function tentarAbrirNovamente(): Promise<void> {
+  protegido.reiniciar();
 }
 
 /** Mesmo `name` do persist em store.ts. */
 export async function recomecarDoZero(): Promise<void> {
   localStorage.removeItem('mare');
+  protegido.reiniciar();
 }
