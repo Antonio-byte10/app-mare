@@ -25,7 +25,7 @@ import { scryptAsync } from '@noble/hashes/scrypt.js';
 import { deBase64, deUtf8, paraBase64, paraUtf8 } from './bytes';
 import { dataLocal } from './datas';
 import { validarContato } from './contatos';
-import { VERSAO_ESTADO, ehVersaoFutura, migrar, type EstadoPersistido } from './estado';
+import { VERSAO_ESTADO, ehVersaoFutura, migrar, paraPersistir, type EstadoPersistido } from './estado';
 import { nomeFotoValido, removerFotosAusentes } from './fotosPuro';
 import type { Aleatorio } from './pin';
 
@@ -78,7 +78,7 @@ export const nomeDoBackup = (quando: Date | number = Date.now()) => `mare-backup
 /** O estado sem o que pertence ao aparelho (ver o cabeçalho deste arquivo). */
 export function paraBackup(e: EstadoPersistido): EstadoPersistido {
   const { ia: _ia, bloqueio: _bloqueio, disfarce: _disfarce, protegerTela: _protegerTela, ...ajustes } = e.ajustes;
-  return { ...e, ajustes };
+  return { ...paraPersistir(e, ['erroArmazenamento', 'erroEscrita', 'avisoRecomeco']), ajustes };
 }
 
 /**
@@ -160,11 +160,16 @@ export async function criarBackup(
   };
   const chave = await chaveDaSenha(senha, parametros, sal, aoProgresso);
   const temFotos = fotos !== undefined && Object.keys(fotos).length > 0;
-  const aberto = paraUtf8(JSON.stringify({ versaoEstado: VERSAO_ESTADO, estado: paraBackup(estado), ...(temFotos ? { fotos } : {}) }));
-  const cifrado = gcm(chave, nonce, cabecalhoAutenticado(cabecalho)).encrypt(aberto);
-  chave.fill(0);
-  const arquivo: ArquivoBackup = { ...cabecalho, dados: paraBase64(cifrado) };
-  return { nome: nomeDoBackup(agora), conteudo: JSON.stringify(arquivo) };
+  let aberto: Uint8Array | undefined;
+  try {
+    aberto = paraUtf8(JSON.stringify({ versaoEstado: VERSAO_ESTADO, estado: paraBackup(estado), ...(temFotos ? { fotos } : {}) }));
+    const cifrado = gcm(chave, nonce, cabecalhoAutenticado(cabecalho)).encrypt(aberto);
+    const arquivo: ArquivoBackup = { ...cabecalho, dados: paraBase64(cifrado) };
+    return { nome: nomeDoBackup(agora), conteudo: JSON.stringify(arquivo) };
+  } finally {
+    chave.fill(0);
+    aberto?.fill(0);
+  }
 }
 
 const ehObjeto = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
@@ -216,15 +221,18 @@ export async function abrirBackup(
   if (!cifrado || cifrado.length < 16) return { ok: false, motivo: 'formato' };
 
   let aberto: Uint8Array;
+  let chave: Uint8Array | undefined;
   try {
-    const chave = await chaveDaSenha(senha, cabecalho.kdf, deBase64(cabecalho.kdf.sal)!, aoProgresso);
+    chave = await chaveDaSenha(senha, cabecalho.kdf, deBase64(cabecalho.kdf.sal)!, aoProgresso);
     aberto = gcm(chave, deBase64(cabecalho.cifra.nonce)!, cabecalhoAutenticado(cabecalho)).decrypt(cifrado);
-    chave.fill(0);
   } catch {
     return { ok: false, motivo: 'senha' };
+  } finally {
+    chave?.fill(0);
   }
 
   const json = deUtf8(aberto);
+  aberto.fill(0);
   let conteudo: unknown;
   try {
     conteudo = json === null ? null : JSON.parse(json);

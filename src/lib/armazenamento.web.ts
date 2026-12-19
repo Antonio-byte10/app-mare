@@ -17,6 +17,10 @@ export function falhaAoAbrir(): boolean {
   return protegido.falhou();
 }
 
+export function dadosGuardados(): boolean {
+  return protegido.dadosGuardados();
+}
+
 export function observarEscrita(fn: (falhou: boolean) => void): () => void {
   return protegido.aoMudarEscrita(fn);
 }

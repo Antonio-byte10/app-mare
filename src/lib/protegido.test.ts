@@ -33,8 +33,8 @@ describe('protegerArmazenamento', () => {
       throw new Error('file is not a database');
     });
     expect(await storage.getItem('a')).toBeNull();
-    await expect(storage.setItem('a', '1')).resolves.toBeUndefined();
-    await expect(storage.removeItem('a')).resolves.toBeUndefined();
+    await expect(storage.setItem('a', '1')).resolves.toBe(false);
+    await expect(storage.removeItem('a')).resolves.toBe(false);
     expect(falhou()).toBe(true);
   });
 
@@ -117,14 +117,29 @@ describe('protegerArmazenamento', () => {
     const { storage, escritaFalhou, aoMudarEscrita, falhou } = protegerArmazenamento(async () => base);
     const avisos: boolean[] = [];
     aoMudarEscrita((f) => avisos.push(f));
-    await expect(storage.setItem('a', '1')).resolves.toBeUndefined();
+    await expect(storage.setItem('a', '1')).resolves.toBe(false);
     await storage.setItem('a', '2');
     expect(escritaFalhou()).toBe(true);
     expect(falhou()).toBe(false);
     cheio = false;
-    await storage.setItem('a', '3');
+    await expect(storage.setItem('a', '3')).resolves.toBe(true);
     expect(escritaFalhou()).toBe(false);
     expect(avisos).toEqual([true, false]);
     expect(base.dados).toEqual({ a: '3' });
+  });
+
+  it('só autoriza a limpeza de arquivos depois de ler e guardar todas as mudanças', async () => {
+    const base = interno();
+    const { storage, dadosGuardados } = protegerArmazenamento(async () => base);
+    expect(dadosGuardados()).toBe(false);
+    await storage.getItem('a');
+    expect(dadosGuardados()).toBe(true);
+    const gravacao = storage.setItem('a', 'novo');
+    expect(dadosGuardados()).toBe(false);
+    expect(await gravacao).toBe(true);
+    expect(dadosGuardados()).toBe(true);
+    base.setItem = async () => { throw new Error('disco cheio'); };
+    expect(await storage.setItem('a', 'falhou')).toBe(false);
+    expect(dadosGuardados()).toBe(false);
   });
 });

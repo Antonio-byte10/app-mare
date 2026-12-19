@@ -39,11 +39,11 @@ type Mare = EstadoPersistido & {
   removerHabito: (id: string) => void;
   salvarRelato: (r: Relato) => void;
   setAjustes: (p: Partial<Ajustes>) => void;
-  /** Troca todos os dados de uma vez (restaurar backup). Quem chama monta o estado com `aplicarRestauracao`. */
-  substituirEstado: (e: EstadoPersistido) => void;
+  /** Troca todos os dados e confirma se o novo retrato foi gravado (restaurar backup). */
+  substituirEstado: (e: EstadoPersistido) => Promise<boolean>;
   salvarAvaliacao: (a: Avaliacao) => void;
-  salvarPorque: (p: Porque) => void;
-  removerPorque: (id: string) => void;
+  salvarPorque: (p: Porque) => Promise<boolean>;
+  removerPorque: (id: string) => Promise<boolean>;
   salvarPlano: (p: PlanoSeEntao) => void;
   removerPlano: (id: string) => void;
   /** Registra (ou atualiza pelo id) uma passagem pela Fissura. */
@@ -72,10 +72,10 @@ export const useMare = create<Mare>()(
       removerHabito: (id) => set((e) => aplicarRemocaoHabito(e, id)),
       salvarRelato: (r) => set((e) => aplicarRelato(e, r)),
       setAjustes: (p) => set((e) => ({ ajustes: { ...e.ajustes, ...p } })),
-      substituirEstado: (novo) => set({ ...novo }),
+      substituirEstado: async (novo) => (await set((atual) => mesclar(novo, atual, EFEMEROS) ?? atual, true)) === true,
       salvarAvaliacao: (a) => set((e) => ({ avaliacoes: inserirOuTrocar(e.avaliacoes, a) })),
-      salvarPorque: (p) => set((e) => ({ porques: inserirOuTrocar(e.porques, p) })),
-      removerPorque: (id) => set((e) => ({ porques: e.porques.filter((x) => x.id !== id) })),
+      salvarPorque: async (p) => (await set((e) => ({ porques: inserirOuTrocar(e.porques, p) }))) === true,
+      removerPorque: async (id) => (await set((e) => ({ porques: e.porques.filter((x) => x.id !== id) }))) === true,
       salvarPlano: (p) => set((e) => ({ planos: inserirOuTrocar(e.planos, p) })),
       removerPlano: (id) => set((e) => ({ planos: e.planos.filter((x) => x.id !== id) })),
       salvarFissura: (f) => set((e) => ({ fissuras: inserirOuTrocar(e.fissuras, f) })),
@@ -95,7 +95,7 @@ export const useMare = create<Mare>()(
       migrate: (persistido, versao) => migrar(persistido, versao) ?? estadoInicial(),
       // Sempre passa pelo `mesclar`, que descarta o que estiver fora do formato.
       merge: (persistido, atual) => {
-        const mesclado = mesclar(persistido, atual);
+        const mesclado = mesclar(persistido, atual, EFEMEROS);
         return {
           ...(mesclado ?? atual),
           erroArmazenamento: mesclado === null || falhaAoAbrir() || guardaVersao.futura() || guardaVersao.ilegivel(),

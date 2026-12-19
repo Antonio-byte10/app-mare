@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import { aplicarHabito, estadoInicial, mesclar, migrar, paraPersistir, VERSAO_ESTADO, type EstadoPersistido } from './estado';
 import { protegerVersao } from './guardaVersao';
+import { protegerArmazenamento } from './protegido';
 import type { Habito } from './tipos';
 
 const habito: Habito = {
@@ -43,7 +44,7 @@ function montar(dados: Record<string, string>) {
         partialize: (e): EstadoPersistido => paraPersistir(e, ['erro']),
         migrate: (p, v) => migrar(p, v) ?? estadoInicial(),
         merge: (p, atual) => {
-          const m = mesclar(p, atual);
+          const m = mesclar(p, atual, ['erro']);
           return { ...(m ?? atual), erro: m === null || guarda.futura() };
         },
       },
@@ -97,5 +98,29 @@ describe('persistência do store', () => {
     store.getState().salvar(habito);
     await new Promise((r) => setTimeout(r, 0));
     expect(JSON.parse(dados.mare).version).toBe(VERSAO_ESTADO);
+  });
+
+  it('o resultado de cada gravação chega até o setter do Zustand', async () => {
+    const dados: Record<string, string> = {};
+    let discoCheio = false;
+    const base: StateStorage = {
+      getItem: (n) => dados[n] ?? null,
+      setItem: (n, v) => {
+        if (discoCheio) throw new Error('sem espaço');
+        dados[n] = v;
+      },
+      removeItem: (n) => { delete dados[n]; },
+    };
+    const protegido = protegerArmazenamento(async () => base);
+    const guarda = protegerVersao(protegido.storage);
+    const store = create<{ valor: string }>()(persist(
+      () => ({ valor: 'inicial' }),
+      { name: 'teste', storage: createJSONStorage(() => guarda.storage) },
+    ));
+    await store.persist.rehydrate();
+    expect(await store.setState({ valor: 'guardado' })).toBe(true);
+    discoCheio = true;
+    expect(await store.setState({ valor: 'não guardado' })).toBe(false);
+    expect(JSON.parse(dados.teste).state.valor).toBe('guardado');
   });
 });

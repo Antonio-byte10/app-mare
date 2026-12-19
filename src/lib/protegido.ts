@@ -14,6 +14,7 @@ export function protegerArmazenamento(abrir: () => Promise<StateStorage>): {
   falhou: () => boolean;
   reiniciar: (preparar?: () => Promise<void>) => Promise<void>;
   escritaFalhou: () => boolean;
+  dadosGuardados: () => boolean;
   aoMudarEscrita: (fn: (falhou: boolean) => void) => () => void;
 } {
   let interno: Promise<StateStorage | null> | undefined;
@@ -21,6 +22,8 @@ export function protegerArmazenamento(abrir: () => Promise<StateStorage>): {
   let fila = Promise.resolve();
   let reiniciosPendentes = 0;
   let aguardandoLeitura = false;
+  let leu = false;
+  let gravacoesPendentes = 0;
   let falhaEscrita = false;
   const ouvintes = new Set<(falhou: boolean) => void>();
   const marcarEscrita = (falhou: boolean) => {
@@ -49,44 +52,50 @@ export function protegerArmazenamento(abrir: () => Promise<StateStorage>): {
 
   const podeEscrever = () => reiniciosPendentes === 0 && !aguardandoLeitura;
 
+  async function alterar(operacao: (base: StateStorage) => unknown): Promise<boolean> {
+    if (!podeEscrever()) return false;
+    gravacoesPendentes += 1;
+    try {
+      return await enfileirar(async () => {
+        const base = await obter();
+        if (!base || falha) return false;
+        try {
+          await operacao(base);
+          marcarEscrita(false);
+          return true;
+        } catch {
+          marcarEscrita(true);
+          return false;
+        }
+      });
+    } finally {
+      gravacoesPendentes -= 1;
+    }
+  }
+
   const storage: StateStorage = {
     getItem: (nome) => enfileirar(async () => {
       const base = await obter();
       aguardandoLeitura = false;
       if (!base || falha) return null;
       try {
-        return await base.getItem(nome);
+        const valor = await base.getItem(nome);
+        leu = true;
+        return valor;
       } catch {
         falha = true;
         return null;
       }
     }),
-    setItem: async (nome, valor) => {
-      if (!podeEscrever()) return;
-      await enfileirar(async () => {
-        const base = await obter();
-        if (!base || falha) return;
-        try {
-          await base.setItem(nome, valor);
-          marcarEscrita(false);
-        } catch {
-          marcarEscrita(true);
-        }
-      });
-    },
-    removeItem: async (nome) => {
-      if (!podeEscrever()) return;
-      await enfileirar(async () => {
-        const base = await obter();
-        if (base && !falha) await base.removeItem(nome);
-      });
-    },
+    setItem: (nome, valor) => alterar((base) => base.setItem(nome, valor)),
+    removeItem: (nome) => alterar((base) => base.removeItem(nome)),
   };
 
   return {
     storage,
     falhou: () => falha,
     escritaFalhou: () => falhaEscrita,
+    dadosGuardados: () => leu && podeEscrever() && !falha && !falhaEscrita && gravacoesPendentes === 0,
     aoMudarEscrita: (fn) => {
       ouvintes.add(fn);
       return () => ouvintes.delete(fn);
@@ -99,6 +108,7 @@ export function protegerArmazenamento(abrir: () => Promise<StateStorage>): {
         } finally {
           interno = undefined;
           falha = false;
+          leu = false;
           aguardandoLeitura = true;
           reiniciosPendentes -= 1;
           marcarEscrita(false);

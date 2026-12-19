@@ -9,6 +9,7 @@ import { Texto } from '@/components/Texto';
 import { TopoTela } from '@/components/TopoTela';
 import { bytesAleatorios } from '@/lib/aleatorio';
 import { apagarTudo } from '@/lib/apagarTudo';
+import { dadosGuardados } from '@/lib/armazenamento';
 import { escolherArquivo, guardarArquivo } from '@/lib/arquivos';
 import {
   abrirBackup,
@@ -24,7 +25,7 @@ import { confirmar } from '@/lib/confirmar';
 import { dataLocal, formatarData } from '@/lib/datas';
 import type { EstadoPersistido } from '@/lib/estado';
 import { apagarFotosSemDono, empacotarFotos, restaurarFotos } from '@/lib/fotos';
-import { nomesDeFotos, removerFotosAusentes } from '@/lib/fotosPuro';
+import { nomesDeFotos, remapearFotosRestauradas } from '@/lib/fotosPuro';
 import { textoUltimoBackup } from '@/lib/lembreteBackup';
 import { gerarResumoConsulta } from '@/lib/resumoClinico';
 import { useAgora } from '@/lib/useAgora';
@@ -200,11 +201,19 @@ export default function Dados() {
         try {
           // As fotos são cifradas de novo com a chave deste aparelho antes de o estado ser trocado.
           const gravadas = await restaurarFotos(aberto.fotos);
-          const restaurado = { ...aberto.estado, porques: removerFotosAusentes(aberto.estado.porques, gravadas) };
+          const porquesRestaurados = remapearFotosRestauradas(aberto.estado.porques, gravadas);
+          const restaurado = { ...aberto.estado, porques: porquesRestaurados };
           const atual = useMare.getState();
-          useMare.getState().substituirEstado(aplicarRestauracao(atual, restaurado));
-          // Fotos do que havia antes, que o backup não usa, saem do aparelho.
-          await apagarFotosSemDono(nomesDeFotos(restaurado.porques));
+          const guardou = await atual.substituirEstado(aplicarRestauracao(atual, restaurado));
+          if (!guardou) {
+            const recuperou = await useMare.getState().substituirEstado(atual);
+            // Só remove sobras se o retrato anterior também estiver confirmado no disco.
+            if (recuperou && dadosGuardados()) await apagarFotosSemDono(nomesDeFotos(atual.porques));
+            setStatusRestaurar({ tipo: 'erro', texto: 'Não consegui guardar o backup. Seus registros anteriores foram mantidos na sessão. Libere espaço e tente de novo.' });
+            return;
+          }
+          // Só agora é seguro remover as fotos que o estado confirmado não utiliza.
+          if (dadosGuardados()) await apagarFotosSemDono(nomesDeFotos(useMare.getState().porques));
           const faltaram = Object.keys(aberto.fotos).length - gravadas.size;
           setArquivo(null);
           setAberto(null);

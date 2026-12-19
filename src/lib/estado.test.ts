@@ -273,13 +273,24 @@ describe('mesclar (merge do store)', () => {
   const atual = { ...estadoInicial(), avisoRecomeco: true };
   it('o salvo vale por cima do atual e os campos fora do formato são descartados', () => {
     const salvo = aplicarHabito(estadoInicial(), habito('a'));
-    const r = mesclar({ ...salvo, extra: 1 }, atual);
+    const r = mesclar({ ...salvo, extra: 1 }, atual, ['avisoRecomeco']);
     expect(r?.habitos.map((h) => h.id)).toEqual(['a']);
     expect(r?.avisoRecomeco).toBe(true);
     expect((r as Record<string, unknown>).extra).toBe(1);
   });
   it('sem nada salvo, mantém o estado inicial', () => {
     expect(mesclar(undefined, atual)?.habitos).toEqual([]);
+  });
+  it('um banco vazio não carrega os extras do estado anterior', () => {
+    const r = mesclar(undefined, { ...estadoInicial(), campoPrivado: 'antigo' });
+    expect(r).not.toHaveProperty('campoPrivado');
+  });
+  it('dados salvos não substituem ações ou flags da sessão', () => {
+    const salvar = () => undefined;
+    const atual = { ...estadoInicial(), salvar, erroArmazenamento: false };
+    const r = mesclar({ ...estadoInicial(), salvar: 'dado', erroArmazenamento: true }, atual, ['erroArmazenamento']);
+    expect(r?.salvar).toBe(salvar);
+    expect(r?.erroArmazenamento).toBe(false);
   });
 });
 

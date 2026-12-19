@@ -42,7 +42,8 @@ export function protegerVersao(base: StateStorage): { storage: StateStorage; fut
       return bruto;
     },
     setItem: async (nome, valor) => {
-      if (!futura && !ilegivel) await base.setItem(nome, valor);
+      if (futura || ilegivel) return false;
+      return await base.setItem(nome, valor);
     },
     removeItem: async (nome) => {
       if (!futura && !ilegivel) await base.removeItem(nome);

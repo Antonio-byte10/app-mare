@@ -11,6 +11,7 @@ import {
   nomeFotoValido,
   nomesDeFotos,
   paraDataUriJpeg,
+  remapearFotosRestauradas,
   removerFotosAusentes,
 } from './fotosPuro';
 import type { Porque } from './tipos';
@@ -122,5 +123,13 @@ describe('porquês e fotos', () => {
       porques[2],
       { id: '4', texto: 'Outro', criadoEm: 4 },
     ]);
+  });
+
+  it('restaura referências compartilhadas para arquivos novos sem alterar os originais', () => {
+    const novo = 'aaaaaaaa-1111-4222-8333-bbbbbbbbbbbb.bin';
+    const r = remapearFotosRestauradas(porques, new Map([[A, novo]]));
+    expect(r.map((p) => p.foto)).toEqual([novo, undefined, novo]);
+    expect(porques[0].foto).toBe(A);
+    expect(r.some((p) => p.id === '2')).toBe(false);
   });
 });

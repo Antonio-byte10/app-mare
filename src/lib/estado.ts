@@ -225,12 +225,17 @@ export function migrar(estado: unknown, versao: number): EstadoPersistido | null
 }
 
 /**
- * `merge` do store: o que estava salvo por cima do estado atual, passando sempre pelo `migrar`.
- * `null` quando os dados são de uma versão futura (o chamador mantém `atual` e sinaliza erro).
+ * Repõe os dados persistidos e preserva apenas funções e flags da sessão atual.
+ * Assim uma restauração ou um banco vazio não carrega campos extras de dados antigos em memória,
+ * e um campo de um arquivo não pode substituir acidentalmente uma ação do store.
  */
-export function mesclar<T extends EstadoPersistido>(persistido: unknown, atual: T): T | null {
+export function mesclar<T extends EstadoPersistido>(persistido: unknown, atual: T, efemeros: readonly string[] = []): T | null {
   const migrado = migrar(persistido, VERSAO_ESTADO);
-  return migrado ? { ...atual, ...migrado } : null;
+  if (!migrado) return null;
+  const sessao = Object.fromEntries(
+    Object.entries(atual).filter(([chave, valor]) => typeof valor === 'function' || efemeros.includes(chave)),
+  );
+  return { ...migrado, ...sessao } as T;
 }
 
 /** O que vai para o disco: só dados, sem funções nem flags de sessão. Campos extras são mantidos. */

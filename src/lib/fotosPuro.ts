@@ -107,9 +107,15 @@ export const nomesDeFotos = (porques: Porque[]): string[] => [
  */
 export function removerFotosAusentes(porques: Porque[], disponiveis: ReadonlySet<string>): Porque[] {
   return porques.flatMap((p) => {
-    // Dados de backup não são de confiança: o que não é objeto passa como está (o resto do app já lida com isso).
-    if (typeof p !== 'object' || p === null || p.foto === undefined || (nomeFotoValido(p.foto) && disponiveis.has(p.foto))) return [p];
+    if (typeof p !== 'object' || p === null || typeof p.id !== 'string' || typeof p.texto !== 'string' || typeof p.criadoEm !== 'number') return [];
+    if (p.foto === undefined || (nomeFotoValido(p.foto) && disponiveis.has(p.foto))) return [p];
     const { foto: _foto, ...resto } = p;
     return typeof resto.texto === 'string' && resto.texto.trim() !== '' ? [resto] : [];
   });
+}
+
+/** Depois da cópia cifrada, troca as referências pelos nomes dos novos arquivos. */
+export function remapearFotosRestauradas(porques: Porque[], gravadas: ReadonlyMap<string, string>): Porque[] {
+  return removerFotosAusentes(porques, new Set(gravadas.keys()))
+    .map((p) => p.foto ? { ...p, foto: gravadas.get(p.foto) } : p);
 }

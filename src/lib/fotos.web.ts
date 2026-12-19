@@ -28,6 +28,6 @@ export async function empacotarFotos(nomes: readonly string[]): Promise<{ fotos:
   return { fotos: {}, falhas: nomes.length };
 }
 
-export async function restaurarFotos(_fotos: Readonly<Record<string, string>>): Promise<Set<string>> {
-  return new Set();
+export async function restaurarFotos(_fotos: Readonly<Record<string, string>>): Promise<Map<string, string>> {
+  return new Map();
 }

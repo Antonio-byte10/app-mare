@@ -234,11 +234,11 @@ export async function empacotarFotos(nomes: readonly string[]): Promise<{ fotos:
 }
 
 /**
- * Ao restaurar um backup: cifra de novo cada foto com a chave deste aparelho e grava. Devolve os
- * nomes que ficaram gravados. Nomes ou dados inválidos são ignorados.
+ * Ao restaurar um backup, grava as fotos com novos nomes para nunca substituir arquivos usados
+ * pelos registros atuais antes de o banco aceitar a restauração. Retorna o mapa dos nomes.
  */
-export async function restaurarFotos(fotos: Readonly<Record<string, string>>): Promise<Set<string>> {
-  const gravadas = new Set<string>();
+export async function restaurarFotos(fotos: Readonly<Record<string, string>>): Promise<Map<string, string>> {
+  const gravadas = new Map<string, string>();
   const entradas = Object.entries(fotos).filter(([nome]) => nomeFotoValido(nome));
   if (entradas.length === 0) return gravadas;
   const chave = await chaveDasFotos(true);
@@ -247,8 +247,9 @@ export async function restaurarFotos(fotos: Readonly<Record<string, string>>): P
     const bytes = deBase64(base64);
     if (!bytes || !ehJpeg(bytes) || bytes.length > MAX_BYTES_FOTO) continue;
     try {
-      await gravarCifrada(nome, bytes, chave);
-      gravadas.add(nome);
+      const novo = nomeDeFoto(randomUUID());
+      await gravarCifrada(novo, bytes, chave);
+      gravadas.set(nome, novo);
     } catch {
       // Esta foto fica de fora; as outras seguem.
     } finally {

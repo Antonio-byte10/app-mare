@@ -14,6 +14,7 @@ import { SeletorFoto } from '@/components/SeletorFoto';
 import { TelaPasso } from '@/components/TelaPasso';
 import { Texto } from '@/components/Texto';
 import { confirmar } from '@/lib/confirmar';
+import { dadosGuardados } from '@/lib/armazenamento';
 import { detectarCriseEmTextos } from '@/lib/crise';
 import { apagarFoto, apagarFotosSemDono } from '@/lib/fotos';
 import { nomesDeFotos } from '@/lib/fotosPuro';
@@ -51,12 +52,13 @@ export default function MeuPlano() {
   const [textoPorque, setTextoPorque] = useState('');
   const [fotoPorque, setFotoPorque] = useState<string | undefined>();
   const [erroPorque, setErroPorque] = useState<string | undefined>();
+  const [salvandoPorque, setSalvandoPorque] = useState(false);
   const erroArmazenamento = useMare((e) => e.erroArmazenamento);
 
   // Fotos que sobraram de um formulário aberto e fechado sem salvar (ou de um app fechado no meio).
   // Com o armazenamento em erro a lista de porquês pode estar vazia sem estar: não apaga nada.
   useEffect(() => {
-    if (!erroArmazenamento) void apagarFotosSemDono(nomesDeFotos(useMare.getState().porques));
+    if (!erroArmazenamento && dadosGuardados()) void apagarFotosSemDono(nomesDeFotos(useMare.getState().porques));
   }, [erroArmazenamento]);
 
   // Plano: se veio do "Recomeçar com cuidado", o formulário já abre preenchido. 'novo' = adicionando, id = editando, null = só a lista.
@@ -69,6 +71,7 @@ export default function MeuPlano() {
   const crise = detectarCriseEmTextos([textoPorque, se, entao]);
 
   const abrirPorque = (id: string | 'novo', texto = '', foto?: string) => {
+    if (salvandoPorque) return;
     setEditando(id);
     setTextoPorque(texto);
     setFotoPorque(foto);
@@ -77,8 +80,9 @@ export default function MeuPlano() {
 
   /** Uma foto escolhida neste formulário e ainda não salva não serve para nada se for trocada ou descartada. */
   const descartarFotoNova = () => {
-    const atual = porques.find((p) => p.id === editando)?.foto;
-    if (fotoPorque && fotoPorque !== atual) void apagarFoto(fotoPorque);
+    if (fotoPorque && dadosGuardados() && !nomesDeFotos(useMare.getState().porques).includes(fotoPorque)) {
+      void apagarFoto(fotoPorque);
+    }
   };
 
   const mudarFoto = (nova: string | undefined) => {
@@ -95,21 +99,31 @@ export default function MeuPlano() {
     setErroPorque(undefined);
   };
 
-  const salvarTextoPorque = () => {
+  const salvarTextoPorque = async () => {
+    if (salvandoPorque) return;
     const r = validarPorqueOuFoto(textoPorque, fotoPorque !== undefined);
     if (r.erro !== undefined) {
       setErroPorque(r.erro);
       return;
     }
     const existente = porques.find((p) => p.id === editando);
-    salvarPorque({
-      id: existente?.id ?? randomUUID(),
+    const id = existente?.id ?? randomUUID();
+    setSalvandoPorque(true);
+    const guardou = await salvarPorque({
+      id,
       texto: r.valor,
       criadoEm: existente?.criadoEm ?? Date.now(),
       ...(fotoPorque ? { foto: fotoPorque } : {}),
     });
-    // A foto antiga, se foi trocada ou tirada, não é mais usada por ninguém.
-    if (existente?.foto && existente.foto !== fotoPorque) void apagarFoto(existente.foto);
+    setSalvandoPorque(false);
+    if (!guardou) {
+      setEditando(id);
+      setErroPorque('Não consegui guardar agora. Libere espaço e tente salvar novamente.');
+      return;
+    }
+    if (existente?.foto && dadosGuardados() && !nomesDeFotos(useMare.getState().porques).includes(existente.foto)) {
+      void apagarFoto(existente.foto);
+    }
     setEditando(null);
     setTextoPorque('');
     setFotoPorque(undefined);
@@ -190,10 +204,11 @@ export default function MeuPlano() {
               icone="lixeira"
               accessibilityLabel={`Remover o porquê: ${descreverPorque(p)}`}
               onPress={() =>
-                confirmar('Remover este porquê?', 'Ele deixa de aparecer na hora da onda.', 'Remover', () => {
-                  removerPorque(p.id);
-                  // A foto cifrada vai junto: não fica nada para trás no celular.
-                  if (p.foto) void apagarFoto(p.foto);
+                confirmar('Remover este porquê?', 'Ele deixa de aparecer na hora da onda.', 'Remover', async () => {
+                  const guardou = await removerPorque(p.id);
+                  if (guardou && p.foto && dadosGuardados() && !nomesDeFotos(useMare.getState().porques).includes(p.foto)) {
+                    void apagarFoto(p.foto);
+                  }
                 })
               }
               style={styles.botaoPequeno}
@@ -216,10 +231,10 @@ export default function MeuPlano() {
             placeholder="Ex.: Quero subir a escada com meu filho sem perder o fôlego."
             autoFoco
           />
-          <SeletorFoto foto={fotoPorque} aoMudar={mudarFoto} />
+          <SeletorFoto foto={fotoPorque} aoMudar={mudarFoto} desabilitado={salvandoPorque} />
           <View style={styles.acoes}>
-            <Botao onPress={salvarTextoPorque}>Salvar</Botao>
-            <Botao variante="texto" onPress={fecharPorque}>
+            <Botao onPress={salvarTextoPorque} desabilitado={salvandoPorque}>{salvandoPorque ? 'Guardando…' : 'Salvar'}</Botao>
+            <Botao variante="texto" onPress={fecharPorque} desabilitado={salvandoPorque}>
               Cancelar
             </Botao>
           </View>

@@ -184,6 +184,14 @@ describe('nome, resumo e restauração', () => {
     expect(b.habitos).toBe(e.habitos);
   });
 
+  it('não inclui ações da sessão nem flags de erro no backup', () => {
+    const estado = { ...estadoDeExemplo(), erroArmazenamento: true, salvarHabito: () => undefined, campoExtra: 'preservado' };
+    const backup = paraBackup(estado);
+    expect(backup).not.toHaveProperty('erroArmazenamento');
+    expect(backup).not.toHaveProperty('salvarHabito');
+    expect(backup).toHaveProperty('campoExtra', 'preservado');
+  });
+
   it('restaurar mantém IA, bloqueio, disfarce e telas protegidas do aparelho', () => {
     const atual = estadoDeExemplo();
     const doBackup = estadoInicial();

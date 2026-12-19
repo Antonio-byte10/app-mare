@@ -82,6 +82,11 @@ export function falhaAoAbrir(): boolean {
   return protegido.falhou();
 }
 
+/** Sem escrita pendente ou com falha: é seguro limpar arquivos órfãos do estado guardado. */
+export function dadosGuardados(): boolean {
+  return protegido.dadosGuardados();
+}
+
 async function fechar(): Promise<void> {
   const aberta = conexao;
   if (aberta) await aberta.closeAsync();
