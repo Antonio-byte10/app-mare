@@ -74,6 +74,7 @@ export default function Inicio() {
   });
   // Depois de um deslize, o número grande é o total de dias e a sequência segue no trio.
   const recomecando = heroContador(resumo.sequenciaAtual, resumo.totalLivres).recomecando;
+  const abrirRelato = (dia: string) => router.push({ pathname: '/relato/[dia]', params: { dia, habito: ativo.id } });
 
   return (
     <Tela rolavel>
@@ -117,14 +118,22 @@ export default function Inicio() {
         </>
       )}
 
+      <Botao
+        variante={resumo.hojeRespondido ? 'secundario' : 'primario'}
+        style={styles.relatoHoje}
+        onPress={() => abrirRelato(hoje)}
+      >
+        {resumo.hojeRespondido ? 'Relato de hoje salvo · Editar' : 'Fazer relato de hoje'}
+      </Botao>
+
       {sugestao === 'dica-onda' ? <CartaoDicaOnda aoEntender={() => setAjustes({ dicaOndaVista: true })} /> : null}
 
       {sugestao === 'pendente' && pendente ? (
-        <View style={oculto ? styles.pendenteOculto : null}>
+        <View style={styles.pendente}>
           <LinhaPendente
             titulo={pendente.titulo}
             subtitulo={pendente.subtitulo}
-            onPress={() => router.push(`/relato/${pendente.dia}`)}
+            onPress={() => abrirRelato(pendente.dia)}
           />
         </View>
       ) : null}
@@ -209,7 +218,8 @@ const styles = StyleSheet.create({
   chips: { marginTop: 16 },
   faltam: { textAlign: 'center', marginTop: 10 },
   destaque: { fontFamily: fontes.uiForte },
-  pendenteOculto: { marginTop: 22 },
+  relatoHoje: { marginTop: 22 },
+  pendente: { marginTop: 14 },
   cartaoBackup: {
     gap: 10,
     padding: 14,

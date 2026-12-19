@@ -73,7 +73,7 @@ export default function Diario() {
           hoje={hoje}
           inicio={ativo.inicio}
           onMes={setEscolhido}
-          onDia={(dia) => router.push(`/relato/${dia}`)}
+          onDia={(dia) => router.push({ pathname: '/relato/[dia]', params: { dia, habito: ativo.id } })}
         />
       </View>
 

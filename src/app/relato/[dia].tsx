@@ -45,13 +45,14 @@ const SIM_NAO = [
 ];
 
 export default function RelatoDoDia() {
-  const { dia: param } = useLocalSearchParams<{ dia: string | string[] }>();
+  const { dia: param, habito } = useLocalSearchParams<{ dia: string | string[]; habito?: string | string[] }>();
   const dia = Array.isArray(param) ? param[0] : param;
+  const preferido = Array.isArray(habito) ? habito[0] : habito;
   // Acompanha a virada do dia com a tela aberta.
   const hoje = dataLocal(useAgora());
   // Data inválida ou futura: volta para o Início.
   if (!dia || !dataValida(dia) || dia > hoje) return <Redirect href="/" />;
-  return <Formulario dia={dia} hoje={hoje} />;
+  return <Formulario key={`${dia}:${preferido ?? ''}`} dia={dia} hoje={hoje} preferido={preferido} />;
 }
 
 type Deslize = { id: string };
@@ -79,7 +80,7 @@ function oferecerRecomeco(aoAgora: () => void, aoDepois: () => void) {
   );
 }
 
-function Formulario({ dia, hoje }: { dia: string; hoje: string }) {
+function Formulario({ dia, hoje, preferido }: { dia: string; hoje: string; preferido?: string }) {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   const habitos = useMare((e) => e.habitos);
@@ -92,7 +93,7 @@ function Formulario({ dia, hoje }: { dia: string; hoje: string }) {
   const ativos = habitosDoDia(habitos, dia);
   const [inicial] = useState(() => {
     const rs = rascunhoInicial(ativos, existente);
-    const primeiro = habitoAberto(ativos, rs);
+    const primeiro = habitoAberto(ativos, rs, preferido);
     // O bloco que abre expandido já conta como respondido (padrão: vontade 0, não usou).
     if (primeiro) rs[primeiro] = { ...rs[primeiro], respondido: true };
     return { rs, primeiro };

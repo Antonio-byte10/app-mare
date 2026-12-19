@@ -42,31 +42,21 @@ describe('saudacao', () => {
 
 describe('textoPendente', () => {
   it('ontem pendente: "Relato de ontem", leva para ontem', () => {
-    const t = textoPendente({ pendentes: ['2026-11-25'], hojeRespondido: false }, HOJE);
+    const t = textoPendente({ pendentes: ['2026-11-25'] }, HOJE);
     expect(t).toMatchObject({ titulo: 'Relato de ontem', dia: '2026-11-25' });
   });
 
-  it('ontem pendente tem prioridade sobre hoje sem resposta', () => {
-    const t = textoPendente({ pendentes: ['2026-11-25'], hojeRespondido: true }, HOJE);
-    expect(t?.titulo).toBe('Relato de ontem');
-  });
-
-  it('sem atrasados e hoje sem resposta: "Relato de hoje"', () => {
-    const t = textoPendente({ pendentes: [], hojeRespondido: false }, HOJE);
-    expect(t).toMatchObject({ titulo: 'Relato de hoje', dia: HOJE });
-  });
-
-  it('tudo em dia: nada a mostrar', () => {
-    expect(textoPendente({ pendentes: [], hojeRespondido: true }, HOJE)).toBeNull();
+  it('sem dias anteriores pendentes, há somente o botão de hoje', () => {
+    expect(textoPendente({ pendentes: [] }, HOJE)).toBeNull();
   });
 
   it('mais de um pendente: convite sem cobrança e destino é o mais antigo', () => {
-    const t = textoPendente({ pendentes: ['2026-11-23', '2026-11-24', '2026-11-25'], hojeRespondido: false }, HOJE);
+    const t = textoPendente({ pendentes: ['2026-11-23', '2026-11-24', '2026-11-25'] }, HOJE);
     expect(t).toMatchObject({ titulo: 'Quer completar os últimos dias? Sem pressa.', dia: '2026-11-23' });
   });
 
   it('um pendente mais antigo que ontem: usa a data e leva para ele', () => {
-    const t = textoPendente({ pendentes: ['2026-11-23'], hojeRespondido: true }, HOJE);
+    const t = textoPendente({ pendentes: ['2026-11-23'] }, HOJE);
     expect(t?.titulo).toBe('Relato de 23 de novembro');
     expect(t?.dia).toBe('2026-11-23');
   });

@@ -29,12 +29,12 @@ export type LinhaPendenteTexto = {
 };
 
 /**
- * Texto da linha de relato pendente, ou `null` se não falta nada.
+ * Texto da linha de relato pendente de dias anteriores, ou `null` se não falta nada.
  * Mais de um dia sem relato: um convite sem cobrança ("Quer completar os últimos dias? Sem pressa."). Um só: "Relato de ontem"
- * (ou da data, se for mais antigo). Nenhum atrasado e hoje sem resposta: "Relato de hoje".
+ * (ou da data, se for mais antigo). O relato de hoje tem seu próprio botão no Início.
  */
 export function textoPendente(
-  resumo: Pick<ResumoHabito, 'pendentes' | 'hojeRespondido'>,
+  resumo: Pick<ResumoHabito, 'pendentes'>,
   hoje: string,
 ): LinhaPendenteTexto | null {
   const { pendentes } = resumo;
@@ -53,7 +53,6 @@ export function textoPendente(
         : `Relato de ${formatarData(dia, { day: 'numeric', month: 'long' })}`;
     return { titulo, subtitulo: 'Leva 1 minuto', dia };
   }
-  if (!resumo.hojeRespondido) return { titulo: 'Relato de hoje', subtitulo: 'Leva 1 minuto', dia: hoje };
   return null;
 }
 

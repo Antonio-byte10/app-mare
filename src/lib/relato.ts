@@ -44,11 +44,11 @@ export function rascunhoInicial(ativos: Habito[], existente?: Relato): Rascunhos
 }
 
 /**
- * Hábito que abre expandido: o primeiro já respondido (ao editar, os que faltam continuam
+ * Hábito que abre expandido: o escolhido na tela anterior, ou o primeiro já respondido (ao editar, os que faltam continuam
  * recolhidos em "responder" e não entram no relato sem o toque da pessoa); sem nenhum, o primeiro.
  */
-export function habitoAberto(ativos: Habito[], rascunhos: Rascunhos): string | undefined {
-  return (ativos.find((h) => rascunhos[h.id]?.respondido) ?? ativos[0])?.id;
+export function habitoAberto(ativos: Habito[], rascunhos: Rascunhos, preferido?: string): string | undefined {
+  return (ativos.find((h) => h.id === preferido) ?? ativos.find((h) => rascunhos[h.id]?.respondido) ?? ativos[0])?.id;
 }
 
 /**

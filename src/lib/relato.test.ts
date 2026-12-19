@@ -94,6 +94,12 @@ describe('rascunhoInicial / habitoAberto', () => {
   it('sem hábitos: nada aberto', () => {
     expect(habitoAberto([], {})).toBeUndefined();
   });
+  it('abre o hábito escolhido no início ou calendário, se já tiver começado', () => {
+    const ativos = [fumo, vinho];
+    const rs = rascunhoInicial(ativos);
+    expect(habitoAberto(ativos, rs, vinho.id)).toBe(vinho.id);
+    expect(habitoAberto(ativos, rs, 'inexistente')).toBe(fumo.id);
+  });
 });
 
 describe('erroQuantidade', () => {
