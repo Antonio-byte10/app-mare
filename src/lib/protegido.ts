@@ -12,13 +12,15 @@ import type { StateStorage } from 'zustand/middleware';
 export function protegerArmazenamento(abrir: () => Promise<StateStorage>): {
   storage: StateStorage;
   falhou: () => boolean;
-  reiniciar: () => void;
+  reiniciar: (preparar?: () => Promise<void>) => Promise<void>;
   escritaFalhou: () => boolean;
   aoMudarEscrita: (fn: (falhou: boolean) => void) => () => void;
 } {
   let interno: Promise<StateStorage | null> | undefined;
   let falha = false;
-  let geracao = 0;
+  let fila = Promise.resolve();
+  let reiniciosPendentes = 0;
+  let aguardandoLeitura = false;
   let falhaEscrita = false;
   const ouvintes = new Set<(falhou: boolean) => void>();
   const marcarEscrita = (falhou: boolean) => {
@@ -29,40 +31,55 @@ export function protegerArmazenamento(abrir: () => Promise<StateStorage>): {
 
   const obter = () => {
     if (!interno) {
-      const minha = geracao;
       interno = abrir().catch(() => {
-        if (minha === geracao) falha = true;
+        falha = true;
         return null;
       });
     }
     return interno;
   };
 
+  // O Zustand grava um retrato inteiro do estado a cada mudança. Uma gravação
+  // mais antiga nunca pode terminar depois de uma nova e desmanchá-la.
+  function enfileirar<T>(operacao: () => Promise<T>): Promise<T> {
+    const tarefa = fila.then(operacao);
+    fila = tarefa.then(() => undefined, () => undefined);
+    return tarefa;
+  }
+
+  const podeEscrever = () => reiniciosPendentes === 0 && !aguardandoLeitura;
+
   const storage: StateStorage = {
-    getItem: async (nome) => {
+    getItem: (nome) => enfileirar(async () => {
       const base = await obter();
+      aguardandoLeitura = false;
       if (!base || falha) return null;
-      const minha = geracao;
       try {
         return await base.getItem(nome);
       } catch {
-        if (minha === geracao) falha = true;
+        falha = true;
         return null;
       }
-    },
+    }),
     setItem: async (nome, valor) => {
-      const base = await obter();
-      if (!base || falha) return;
-      try {
-        await base.setItem(nome, valor);
-        marcarEscrita(false);
-      } catch {
-        marcarEscrita(true);
-      }
+      if (!podeEscrever()) return;
+      await enfileirar(async () => {
+        const base = await obter();
+        if (!base || falha) return;
+        try {
+          await base.setItem(nome, valor);
+          marcarEscrita(false);
+        } catch {
+          marcarEscrita(true);
+        }
+      });
     },
     removeItem: async (nome) => {
-      const base = await obter();
-      if (base && !falha) await base.removeItem(nome);
+      if (!podeEscrever()) return;
+      await enfileirar(async () => {
+        const base = await obter();
+        if (base && !falha) await base.removeItem(nome);
+      });
     },
   };
 
@@ -74,10 +91,19 @@ export function protegerArmazenamento(abrir: () => Promise<StateStorage>): {
       ouvintes.add(fn);
       return () => ouvintes.delete(fn);
     },
-    reiniciar: () => {
-      geracao += 1;
-      interno = undefined;
-      falha = false;
+    reiniciar: (preparar) => {
+      reiniciosPendentes += 1;
+      return enfileirar(async () => {
+        try {
+          await preparar?.();
+        } finally {
+          interno = undefined;
+          falha = false;
+          aguardandoLeitura = true;
+          reiniciosPendentes -= 1;
+          marcarEscrita(false);
+        }
+      });
     },
   };
 }

@@ -35,8 +35,6 @@ export type { Ajustes, EstadoPersistido } from './lib/estado';
 type Mare = EstadoPersistido & {
   /** Não é persistido: `true` se o banco não abriu; nada é lido nem gravado até recomeçar. */
   erroArmazenamento: boolean;
-  /** Não é persistido: `true` enquanto as gravações estiverem falhando (ex.: armazenamento cheio). */
-  erroEscrita: boolean;
   salvarHabito: (h: Habito) => void;
   removerHabito: (id: string) => void;
   salvarRelato: (r: Relato) => void;
@@ -62,14 +60,13 @@ type Mare = EstadoPersistido & {
 const guardaVersao = protegerVersao(criarArmazenamento());
 
 /** Campos que só existem na sessão e nunca vão para o disco. */
-const EFEMEROS = ['erroArmazenamento', 'erroEscrita'] as const;
+const EFEMEROS = ['erroArmazenamento'] as const;
 
 export const useMare = create<Mare>()(
   persist(
     (set) => ({
       ...estadoInicial(),
       erroArmazenamento: false,
-      erroEscrita: false,
       salvarHabito: (h) => set((e) => aplicarHabito(e, h)),
       removerHabito: (id) => set((e) => aplicarRemocaoHabito(e, id)),
       salvarRelato: (r) => set((e) => aplicarRelato(e, r)),
@@ -106,7 +103,9 @@ export const useMare = create<Mare>()(
   ),
 );
 
-observarEscrita((falhou) => useMare.setState({ erroEscrita: falhou }));
+/** O aviso é de sessão. Atualizá-lo nunca deve disparar outra gravação. */
+export const useEstadoEscrita = create<{ falhou: boolean }>(() => ({ falhou: false }));
+observarEscrita((falhou) => useEstadoEscrita.setState({ falhou }));
 
 const hidratado = () => useMare.persist.hasHydrated();
 const aoHidratar = (fn: () => void) => useMare.persist.onFinishHydration(fn);

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMare } from '@/store';
+import { useEstadoEscrita } from '@/store';
 import { cores } from '@/theme';
 import { Texto } from './Texto';
 
@@ -9,7 +9,7 @@ import { Texto } from './Texto';
  * Some sozinha quando uma gravação volta a dar certo. Não bloqueia nada.
  */
 export function AvisoEscrita() {
-  const erroEscrita = useMare((e) => e.erroEscrita);
+  const erroEscrita = useEstadoEscrita((e) => e.falhou);
   const { top } = useSafeAreaInsets();
   if (!erroEscrita) return null;
   return (

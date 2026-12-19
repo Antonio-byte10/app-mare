@@ -90,8 +90,7 @@ async function fechar(): Promise<void> {
 
 /** Fecha a conexão e permite tentar abrir os mesmos dados novamente. */
 export async function tentarAbrirNovamente(): Promise<void> {
-  await fechar();
-  protegido.reiniciar();
+  await protegido.reiniciar(fechar);
 }
 
 /**
@@ -99,11 +98,9 @@ export async function tentarAbrirNovamente(): Promise<void> {
  * Depois, `useMare.persist.rehydrate()` abre um banco novo.
  */
 export async function recomecarDoZero(): Promise<void> {
-  await fechar();
-  try {
+  await protegido.reiniciar(async () => {
+    await fechar();
     if (arquivoDoBanco().exists) await SQLite.deleteDatabaseAsync(NOME_BANCO);
     await SecureStore.deleteItemAsync(NOME_CHAVE);
-  } finally {
-    protegido.reiniciar();
-  }
+  });
 }

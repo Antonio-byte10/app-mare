@@ -61,11 +61,49 @@ describe('protegerArmazenamento', () => {
     });
     expect(await storage.getItem('a')).toBeNull();
     expect(falhou()).toBe(true);
-    reiniciar();
+    await reiniciar();
     expect(falhou()).toBe(false);
+    expect(await storage.getItem('a')).toBeNull();
     await storage.setItem('a', '1');
     expect(base.dados).toEqual({ a: '1' });
     expect(tentativas).toBe(2);
+  });
+
+  it('ordena gravações concorrentes e a leitura seguinte vê o estado mais recente', async () => {
+    const base = interno();
+    let liberar!: () => void;
+    let iniciou!: () => void;
+    const primeiraComecou = new Promise<void>((r) => { iniciou = r; });
+    const primeiraTravada = new Promise<void>((r) => { liberar = r; });
+    const gravar = base.setItem;
+    base.setItem = async (nome, valor) => {
+      if (valor === 'antigo') {
+        iniciou();
+        await primeiraTravada;
+      }
+      await gravar(nome, valor);
+    };
+    const { storage } = protegerArmazenamento(async () => base);
+    const primeira = storage.setItem('a', 'antigo');
+    await primeiraComecou;
+    const segunda = storage.setItem('a', 'novo');
+    const leitura = storage.getItem('a');
+    liberar();
+    await Promise.all([primeira, segunda]);
+    expect(await leitura).toBe('novo');
+  });
+
+  it('aguarda gravações anteriores ao apagar e ignora mudanças antigas até a nova leitura', async () => {
+    const base = interno({ a: 'original' });
+    const { storage, reiniciar } = protegerArmazenamento(async () => base);
+    const anterior = storage.setItem('a', 'anterior');
+    const apagar = reiniciar(async () => { delete base.dados.a; });
+    await storage.setItem('a', 'durante');
+    await Promise.all([anterior, apagar]);
+    await storage.setItem('a', 'antes de reidratar');
+    expect(await storage.getItem('a')).toBeNull();
+    await storage.setItem('a', 'novo');
+    expect(base.dados.a).toBe('novo');
   });
 
   it('escrita que falha não vira erro solto: avisa, e avisa de novo quando volta a dar certo', async () => {

@@ -22,11 +22,10 @@ export function observarEscrita(fn: (falhou: boolean) => void): () => void {
 }
 
 export async function tentarAbrirNovamente(): Promise<void> {
-  protegido.reiniciar();
+  await protegido.reiniciar();
 }
 
 /** Mesmo `name` do persist em store.ts. */
 export async function recomecarDoZero(): Promise<void> {
-  localStorage.removeItem('mare');
-  protegido.reiniciar();
+  await protegido.reiniciar(async () => localStorage.removeItem('mare'));
 }
