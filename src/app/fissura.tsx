@@ -28,13 +28,15 @@ export default function Fissura() {
   const router = useRouter();
   const voltar = useVoltar();
   const { top } = useSafeAreaInsets();
-  const fissuras = useMare((e) => e.fissuras);
-  const habitoId = useMare((e) => habitoAtivoDe(e.habitos, e.ajustes.habitoAtivo)?.id);
-
   // Aberta pela tela de bloqueio ("Abrir a onda"): só a Fissura está liberada. Lido uma vez, ao abrir.
   const [daTrancada] = useState(() => {
     const e = useBloqueio.getState();
     return e.ondaPedida || e.ondaAtiva;
+  });
+  const totalVencidas = useMare((e) => daTrancada ? 0 : contarFissurasVencidas(e.fissuras));
+  const [habitoId] = useState(() => {
+    const e = useMare.getState();
+    return daTrancada ? undefined : habitoAtivoDe(e.habitos, e.ajustes.habitoAtivo)?.id;
   });
   // Toda saída nesse modo tranca o app antes de navegar, para nenhuma tela privada aparecer por baixo.
   const sair = () => {
@@ -57,7 +59,7 @@ export default function Fissura() {
   const [inicio] = useState(() => Date.now());
   const [id] = useState(() => randomUUID());
   // O porquê é sorteado uma vez por passagem (lido na hora, sem reagir a mudanças).
-  const [porque] = useState(() => sortearPorque(useMare.getState().porques));
+  const [porque] = useState(() => daTrancada ? undefined : sortearPorque(useMare.getState().porques));
   const [vontadeAntes, setVontadeAntes] = useState<number | undefined>();
   const [vontadeDepois, setVontadeDepois] = useState<number | undefined>();
   const [ajudou, setAjudou] = useState('');
@@ -70,7 +72,7 @@ export default function Fissura() {
   const registrar = () => {
     const a = atual.current;
     const duracaoSeg = a.passo === 3 ? a.duracaoFinal : (Date.now() - inicio) / 1000;
-    if (a.passo !== 3 && !deveRegistrarAoFechar(a.passo, duracaoSeg)) return;
+    if (!useMare.getState().ajustes.onboardingConcluido || !deveRegistrarAoFechar(a.passo, duracaoSeg, daTrancada)) return;
     useMare.getState().salvarFissura(
       montarFissura({
         id,
@@ -106,7 +108,7 @@ export default function Fissura() {
   };
 
   // Número desta onda atravessada: as já salvas (inclui esta, depois de salva).
-  const numero = Math.max(1, contarFissurasVencidas(fissuras));
+  const numero = Math.max(1, totalVencidas);
 
   return (
     <Fundo variante="mar">

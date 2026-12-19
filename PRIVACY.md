@@ -25,6 +25,7 @@ Hábitos, relatos diários, humor, gatilhos, notas, avaliações, "meus porquês
 - **Fotos dos porquês (opcional).** Se você escolher uma foto para um porquê, ela é reduzida, cifrada (AES-256-GCM) e guardada na pasta privada do app, com a chave no cofre do aparelho: nunca vai para a galeria, nunca é enviada a lugar nenhum nem à IA, e entra no backup cifrado. O app usa o seletor de fotos do Android, sem pedir permissão de arquivos nem de câmera. "Apagar tudo" remove as fotos e a chave.
 - **Telas protegidas (opcional).** Você pode esconder o conteúdo do app na lista de apps recentes e impedir capturas de tela.
 - **Bloqueio e disfarce (opcionais).** Bloqueio por PIN ou digital, e nome e ícone neutros para o app.
+- **Onda na tela de bloqueio (opcional).** Os exercícios abrem sem PIN. Motivos pessoais, planos, contatos privados e histórico ficam protegidos, e a passagem só entra no histórico se a onda for aberta com o app desbloqueado.
 
 ## Backups
 

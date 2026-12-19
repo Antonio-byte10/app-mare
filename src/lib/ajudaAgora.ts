@@ -16,16 +16,16 @@ export type SaidaDeApoio = {
 export const MAX_CONTATOS_NA_ONDA = 3;
 
 type Entrada = {
-  /** Hábito ativo; o SAMU só entra para o álcool (abstinência e intoxicação têm risco de vida). */
+  /** Hábito ativo; na onda personalizada, o SAMU entra para o álcool. */
   tipoHabito?: TipoHabito;
   contatos: readonly Contato[];
   /** Ajuste "Contatos de emergência": liga ou desliga CVV e SAMU (os contatos de confiança não dependem dele). */
   emergencia: boolean;
-  /** Onda aberta pela tela de bloqueio: sem nomes de contatos (privacidade), só o CVV. */
+  /** Onda aberta pela tela de bloqueio: apenas os contatos públicos, sem indicar o hábito. */
   daTrancada: boolean;
 };
 
-/** Ordem: contatos de confiança, CVV 188 e, no álcool, SAMU 192. */
+/** Ordem: contatos de confiança, CVV e SAMU (no álcool ou quando o hábito está protegido). */
 export function saidasDeApoio({ tipoHabito, contatos, emergencia, daTrancada }: Entrada): SaidaDeApoio[] {
   const saidas: SaidaDeApoio[] = [];
   if (!daTrancada) {
@@ -35,8 +35,8 @@ export function saidasDeApoio({ tipoHabito, contatos, emergencia, daTrancada }: 
   }
   if (emergencia) {
     saidas.push({ id: 'cvv', tipo: 'cvv', titulo: 'Ligar para o CVV · 188', subtitulo: 'apoio emocional, de graça, 24 horas', telefone: CVV.telefone });
-    if (tipoHabito === 'alcool') {
-      saidas.push({ id: 'samu', tipo: 'samu', titulo: 'Ligar para o SAMU · 192', subtitulo: 'emergência médica, como abstinência grave', telefone: SAMU.telefone });
+    if (daTrancada || tipoHabito === 'alcool') {
+      saidas.push({ id: 'samu', tipo: 'samu', titulo: 'Ligar para o SAMU · 192', subtitulo: daTrancada ? 'emergência médica' : 'emergência médica, como abstinência grave', telefone: SAMU.telefone });
     }
   }
   return saidas;

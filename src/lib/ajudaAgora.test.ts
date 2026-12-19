@@ -23,9 +23,11 @@ describe('saidasDeApoio', () => {
     expect(r.map((s) => s.tipo)).toEqual(['contato', 'contato']);
   });
 
-  it('pela tela de bloqueio não lista nomes, mas mantém o CVV', () => {
+  it('pela tela de bloqueio só lista contatos públicos, independentemente do hábito', () => {
     const r = saidasDeApoio({ ...base, tipoHabito: 'tabaco', daTrancada: true });
-    expect(r.map((s) => s.id)).toEqual(['cvv']);
+    expect(r.map((s) => s.id)).toEqual(['cvv', 'samu']);
+    expect(r).toEqual(saidasDeApoio({ ...base, tipoHabito: 'alcool', daTrancada: true }));
+    expect(r).toEqual(saidasDeApoio({ ...base, tipoHabito: undefined, daTrancada: true }));
     expect(JSON.stringify(r)).not.toMatch(/Ana|Zé/);
   });
 

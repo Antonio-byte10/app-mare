@@ -101,9 +101,10 @@ export function montarFissura({ id, inicio, agora, venceu, habitoId, vontadeAnte
 /**
  * Fechar a tela sem ter vencido só vira registro se a pessoa ficou um pouco (passou do primeiro
  * passo ou passou de 20 s): abrir e fechar sem querer não suja o histórico.
+ * Sem desbloquear, a onda é um exercício privado da sessão e não altera o diário.
  */
-export function deveRegistrarAoFechar(passo: 1 | 2 | 3, duracaoSeg: number): boolean {
-  return passo >= 2 || duracaoSeg >= 20;
+export function deveRegistrarAoFechar(passo: 1 | 2 | 3, duracaoSeg: number, daTrancada = false): boolean {
+  return !daTrancada && (passo >= 2 || duracaoSeg >= 20);
 }
 
 export type PassoAterramento = {

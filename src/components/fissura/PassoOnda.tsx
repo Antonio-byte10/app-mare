@@ -58,7 +58,7 @@ export function PassoOnda({ porque, habitoId, daTrancada = false, aoPassou, aoRe
     return () => clearInterval(id);
   }, []);
 
-  // A foto é mais pessoal que o texto: aberta pela tela de bloqueio, ela não aparece (só o texto).
+  // Pela tela de bloqueio não mostramos fotos nem motivos pessoais.
   const mostrarFoto = !!porque?.foto && !daTrancada;
   const textoPorque = porque?.texto.trim() ?? '';
 
@@ -104,7 +104,12 @@ export function PassoOnda({ porque, habitoId, daTrancada = false, aoPassou, aoRe
 
           <AncoraOnda aoMudarSegurando={setSegurando} />
 
-          {porque ? (
+          {daTrancada ? (
+            <View style={styles.citacao}>
+              <Texto style={styles.rotuloPorque}>Seu porquê</Texto>
+              <Texto style={styles.semPorque}>Pense em quem, ou no que, faz você querer mudar.</Texto>
+            </View>
+          ) : porque ? (
             <View style={styles.citacao}>
               <Texto style={styles.rotuloPorque}>Seu porquê</Texto>
               {mostrarFoto && porque.foto ? (
@@ -195,10 +200,8 @@ function PainelDificil({ habitoId, daTrancada, aoFechar, aoAterramento, aoDesliz
   const contatos = useMare((e) => e.contatos);
   const tipoHabito = useMare((e) => e.habitos.find((h) => h.id === habitoId)?.tipo);
   const [verPlano, setVerPlano] = useState(false);
-  const acoes = acoesDoPlano(planos, habitoId).slice(0, 4);
-  // Pela tela de bloqueio: "Meu plano" só mostra as ações já escritas (sem abrir a tela) e a IA some.
-  const mostrarPlano = !daTrancada || acoes.length > 0;
-  // Contatos de confiança primeiro, depois CVV (e SAMU só no álcool). Pela tela de bloqueio, sem nomes.
+  const acoes = daTrancada ? [] : acoesDoPlano(planos, habitoId).slice(0, 4);
+  // Pela tela de bloqueio, somente os exercícios e contatos públicos estão disponíveis.
   const saidas = saidasDeApoio({ tipoHabito, contatos, emergencia, daTrancada });
 
   return (
@@ -229,7 +232,7 @@ function PainelDificil({ habitoId, daTrancada, aoFechar, aoAterramento, aoDesliz
             icone="calmaria"
             onPress={aoDeslizar}
           />
-          {mostrarPlano ? (
+          {!daTrancada ? (
             <>
               <View style={styles.divisor} />
               <LinhaAjuste

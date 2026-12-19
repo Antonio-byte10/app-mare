@@ -103,7 +103,7 @@ export function PassoPassou({
   aoVoltar,
 }: Props) {
   const router = useRouter();
-  const semPorque = useMare((e) => e.porques.length === 0);
+  const semPorque = useMare((e) => !daTrancada && e.porques.length === 0);
   const reduzir = useReduzirMovimento();
   const { height } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
@@ -134,14 +134,16 @@ export function PassoPassou({
         <Texto style={styles.titulo} accessibilityRole="header" accessibilityLiveRegion="polite">
           {'Você atravessou\na onda.'}
         </Texto>
-        <Texto style={styles.sub}>{`Onda nº ${numero} atravessada. Isso também conta.`}</Texto>
+        <Texto style={styles.sub}>
+          {daTrancada ? 'Você reservou este momento para cuidar de si.' : `Onda nº ${numero} atravessada. Isso também conta.`}
+        </Texto>
 
         <View style={styles.pilulas}>
           <View style={styles.pilula} accessible accessibilityLabel={`Duração: ${duracaoTexto(duracaoSeg)}`}>
             <Icone nome="relogio" tamanho={16} cor={cores.text} />
             <Texto style={styles.pilulaTexto}>{duracaoTexto(duracaoSeg)}</Texto>
           </View>
-          {vontadeAntes !== undefined && vontadeDepois !== undefined ? (
+          {!daTrancada && vontadeAntes !== undefined && vontadeDepois !== undefined ? (
             <View
               style={styles.pilula}
               accessible
@@ -155,63 +157,69 @@ export function PassoPassou({
           ) : null}
         </View>
 
-        <View style={styles.perguntas}>
-          <Texto style={styles.pergunta}>Quanta vontade você sentia quando abriu a onda?</Texto>
-          <Vontade valor={vontadeAntes} onChange={aoMudarAntes} rotulo="Vontade de antes" />
-          <Texto style={[styles.pergunta, styles.perguntaSeguinte]}>E agora?</Texto>
-          <Vontade valor={vontadeDepois} onChange={aoMudarDepois} rotulo="Vontade de agora" />
-        </View>
+        {!daTrancada ? (
+          <>
+            <View style={styles.perguntas}>
+              <Texto style={styles.pergunta}>Quanta vontade você sentia quando abriu a onda?</Texto>
+              <Vontade valor={vontadeAntes} onChange={aoMudarAntes} rotulo="Vontade de antes" />
+              <Texto style={[styles.pergunta, styles.perguntaSeguinte]}>E agora?</Texto>
+              <Vontade valor={vontadeDepois} onChange={aoMudarDepois} rotulo="Vontade de agora" />
+            </View>
 
-        <View style={styles.gatilhos}>
-          <Texto style={styles.pergunta} accessibilityRole="header">
-            O que puxou a onda?
-          </Texto>
-          <Texto style={styles.dica}>Se quiser marcar. Pode pular.</Texto>
-          <View style={styles.chips}>
-            {GATILHOS_FISSURA.map((g) => (
-              <Chip
-                key={g.id}
-                ativo={gatilhos.includes(g.id)}
-                cor={cores.peri}
-                onPress={() => aoMudarGatilhos(alternarGatilho(gatilhos, g.id))}
-              >
-                {g.rotulo}
-              </Chip>
-            ))}
-          </View>
-        </View>
+            <View style={styles.gatilhos}>
+              <Texto style={styles.pergunta} accessibilityRole="header">
+                O que puxou a onda?
+              </Texto>
+              <Texto style={styles.dica}>Se quiser marcar. Pode pular.</Texto>
+              <View style={styles.chips}>
+                {GATILHOS_FISSURA.map((g) => (
+                  <Chip
+                    key={g.id}
+                    ativo={gatilhos.includes(g.id)}
+                    cor={cores.peri}
+                    onPress={() => aoMudarGatilhos(alternarGatilho(gatilhos, g.id))}
+                  >
+                    {g.rotulo}
+                  </Chip>
+                ))}
+              </View>
+            </View>
 
-        {anotando ? (
-          <View style={styles.anotar}>
-            <Texto style={styles.pergunta}>O que ajudou?</Texto>
-            <TextInput
-              accessibilityLabel="O que ajudou"
-              value={ajudou}
-              onChangeText={aoMudarAjudou}
-              multiline
-              maxLength={300}
-              autoFocus
-              placeholder="Uma frase já basta"
-              placeholderTextColor={cores.faint}
-              textAlignVertical="top"
-              style={styles.entrada}
-            />
-          </View>
-        ) : null}
-        {crise ? (
-          <View style={styles.crise}>
-            <RolarAoFim.Provider value={rolar}>
-              <CartaoCrise tipo={crise} />
-            </RolarAoFim.Provider>
-          </View>
+            {anotando ? (
+              <View style={styles.anotar}>
+                <Texto style={styles.pergunta}>O que ajudou?</Texto>
+                <TextInput
+                  accessibilityLabel="O que ajudou"
+                  value={ajudou}
+                  onChangeText={aoMudarAjudou}
+                  multiline
+                  maxLength={300}
+                  autoFocus
+                  placeholder="Uma frase já basta"
+                  placeholderTextColor={cores.faint}
+                  textAlignVertical="top"
+                  style={styles.entrada}
+                />
+              </View>
+            ) : null}
+            {crise ? (
+              <View style={styles.crise}>
+                <RolarAoFim.Provider value={rolar}>
+                  <CartaoCrise tipo={crise} />
+                </RolarAoFim.Provider>
+              </View>
+            ) : null}
+          </>
         ) : null}
       </ScrollView>
 
       <View style={[styles.rodape, { paddingBottom: Math.max(bottom, 12) + 10 }]}>
-        <Botao onPress={aoVoltar}>Voltar ao início</Botao>
-        <Botao variante="texto" onPress={() => setAnotando((a) => !a)} accessibilityLabel={anotando ? 'Esconder o campo de anotação' : 'Anotar o que ajudou'}>
-          {anotando ? 'Pronto' : 'Anotar o que ajudou'}
-        </Botao>
+        <Botao onPress={aoVoltar}>{daTrancada ? 'Encerrar a onda' : 'Voltar ao início'}</Botao>
+        {!daTrancada ? (
+          <Botao variante="texto" onPress={() => setAnotando((a) => !a)} accessibilityLabel={anotando ? 'Esconder o campo de anotação' : 'Anotar o que ajudou'}>
+            {anotando ? 'Pronto' : 'Anotar o que ajudou'}
+          </Botao>
+        ) : null}
         {semPorque && !daTrancada ? (
           <Botao variante="texto" onPress={() => router.push('/plano')} accessibilityLabel="Escrever um porquê, abre Meu plano">
             Escrever um porquê para a próxima onda

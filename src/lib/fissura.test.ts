@@ -119,6 +119,11 @@ describe('deveRegistrarAoFechar', () => {
     expect(deveRegistrarAoFechar(2, 2)).toBe(true);
     expect(deveRegistrarAoFechar(3, 0)).toBe(true);
   });
+  it('a onda aberta pela tela de bloqueio não altera o histórico', () => {
+    expect(deveRegistrarAoFechar(1, 60, true)).toBe(false);
+    expect(deveRegistrarAoFechar(2, 180, true)).toBe(false);
+    expect(deveRegistrarAoFechar(3, 180, true)).toBe(false);
+  });
 });
 
 describe('faseAncora', () => {

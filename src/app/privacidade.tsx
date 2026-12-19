@@ -193,7 +193,7 @@ export default function Privacidade() {
               <DivisorAjuste />
               <LinhaAjuste
                 titulo="Abrir a onda na tela de bloqueio"
-                subtitulo="a tela de bloqueio ganha um botão que abre só a onda, sem liberar o resto do app, para uma hora difícil"
+                subtitulo="permite usar os exercícios da onda sem PIN, sem exibir nem alterar seus registros"
                 icone="onda"
                 direita={
                   <Interruptor
