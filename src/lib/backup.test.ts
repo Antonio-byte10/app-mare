@@ -3,6 +3,7 @@ import {
   abrirBackup,
   aplicarRestauracao,
   criarBackup,
+  ErroBackupGrande,
   FORMATO_BACKUP,
   nomeDoBackup,
   paraBackup,
@@ -47,6 +48,10 @@ const criar = (e = estadoDeExemplo(), senha = SENHA) =>
   criarBackup(e, senha, { aleatorio, parametros: LEVE, agora: new Date('2026-11-26T12:00:00') });
 
 describe('backup cifrado', () => {
+  it('não cria um arquivo maior que o limite que o restaurador consegue abrir', async () => {
+    const e = { ...estadoDeExemplo(), campoGrande: 'x'.repeat(30_000_001) };
+    await expect(criar(e)).rejects.toBeInstanceOf(ErroBackupGrande);
+  });
   it('recusa um arquivo autenticado com registros malformados antes de oferecê-lo para restaurar', async () => {
     const original = estadoDeExemplo();
     const quebrado = { ...original, relatos: [{ ...original.relatos[0], habitos: [null] }] } as unknown as EstadoPersistido;

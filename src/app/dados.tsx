@@ -15,6 +15,7 @@ import {
   abrirBackup,
   aplicarRestauracao,
   criarBackup,
+  ErroBackupGrande,
   MENSAGEM_FALHA,
   SENHA_MIN,
   senhaValida,
@@ -139,8 +140,11 @@ export default function Dados() {
             }
           : { tipo: 'erro', texto: 'Este aparelho não tem como compartilhar arquivos agora.' },
       );
-    } catch {
-      setStatusBackup({ tipo: 'erro', texto: 'Não consegui criar o backup agora. Tente de novo.' });
+    } catch (e) {
+      setStatusBackup({
+        tipo: 'erro',
+        texto: e instanceof ErroBackupGrande ? 'Seus registros excedem o limite de 40 MB para um backup. Nenhum arquivo incompleto foi criado.' : 'Não consegui criar o backup agora. Tente de novo.',
+      });
     } finally {
       setTrabalhandoBackup(false);
     }

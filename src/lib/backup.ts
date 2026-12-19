@@ -36,6 +36,13 @@ export const PARAMETROS_SCRYPT = { N: 2 ** 15, r: 8, p: 1 } as const;
 /** Tamanho máximo aceito para um arquivo de backup (texto). */
 export const MAX_CARACTERES_BACKUP = 40_000_000;
 
+export class ErroBackupGrande extends Error {
+  constructor() {
+    super('Backup excede o limite de tamanho.');
+    this.name = 'ErroBackupGrande';
+  }
+}
+
 export interface ArquivoBackup {
   app: 'mare';
   formato: number;
@@ -159,17 +166,24 @@ export async function criarBackup(
     kdf: { nome: 'scrypt', N: parametros.N, r: parametros.r, p: parametros.p, sal: paraBase64(sal) },
     cifra: { nome: 'aes-256-gcm', nonce: paraBase64(nonce) },
   };
-  const chave = await chaveDaSenha(senha, parametros, sal, aoProgresso);
   const temFotos = fotos !== undefined && Object.keys(fotos).length > 0;
-  let aberto: Uint8Array | undefined;
+  const aberto = paraUtf8(JSON.stringify({ versaoEstado: VERSAO_ESTADO, estado: paraBackup(estado), ...(temFotos ? { fotos } : {}) }));
+  let chave: Uint8Array | undefined;
   try {
-    aberto = paraUtf8(JSON.stringify({ versaoEstado: VERSAO_ESTADO, estado: paraBackup(estado), ...(temFotos ? { fotos } : {}) }));
+    // GCM acrescenta 16 bytes de autenticação. O Base64 ocupa 4 caracteres
+    // por grupo de 3 bytes, além do cabeçalho JSON. Evita gerar cópias que o
+    // próprio restaurador recusaria por tamanho.
+    const tamanhoCabecalho = JSON.stringify({ ...cabecalho, dados: '' }).length;
+    if (tamanhoCabecalho + Math.ceil((aberto.length + 16) / 3) * 4 > MAX_CARACTERES_BACKUP) {
+      throw new ErroBackupGrande();
+    }
+    chave = await chaveDaSenha(senha, parametros, sal, aoProgresso);
     const cifrado = gcm(chave, nonce, cabecalhoAutenticado(cabecalho)).encrypt(aberto);
     const arquivo: ArquivoBackup = { ...cabecalho, dados: paraBase64(cifrado) };
     return { nome: nomeDoBackup(agora), conteudo: JSON.stringify(arquivo) };
   } finally {
-    chave.fill(0);
-    aberto?.fill(0);
+    chave?.fill(0);
+    aberto.fill(0);
   }
 }
 
