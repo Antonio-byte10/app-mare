@@ -31,6 +31,8 @@ export interface RelatoHabito {
    * o passado. Ausente nos relatos antigos: aí vale a meta atual do hábito.
    */
   estado?: EstadoDia;
+  /** Meta que valia ao registrar o dia. Ausente em registros de versões anteriores. */
+  metaNoRelato?: Meta;
 }
 
 export interface Relato {

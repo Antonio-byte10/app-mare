@@ -15,7 +15,6 @@ import { Texto } from '@/components/Texto';
 import { GATILHOS } from '@/conteudo/gatilhos';
 import { rotulosCanonicos } from '@/lib/gatilhos';
 import { deslizesSemRecomeco } from '@/lib/recomeco';
-import { estadoDoDia, normalizarRelatoHabito } from '@/lib/contador';
 import { detectarCrise } from '@/lib/crise';
 import { RolarAoFim, useRolarAoFim } from '@/lib/rolagem';
 import { dataLocal, dataValida, formatarData } from '@/lib/datas';
@@ -55,8 +54,6 @@ export default function RelatoDoDia() {
   return <Formulario key={`${dia}:${preferido ?? ''}`} dia={dia} hoje={hoje} preferido={preferido} />;
 }
 
-type Deslize = { id: string };
-
 /**
  * Ponte calma entre salvar um relato com deslize e o Recomeçar: o relato já está salvo, e a pessoa
  * escolhe se quer olhar para o que aconteceu agora ou depois. Sem resposta (fora do Alert), vale "Depois".
@@ -90,7 +87,7 @@ function Formulario({ dia, hoje, preferido }: { dia: string; hoje: string; prefe
   // Já salvou e está saindo: um segundo toque em "Salvar relato" não grava nem navega de novo.
   const salvando = useRef(false);
 
-  const ativos = habitosDoDia(habitos, dia);
+  const ativos = habitosDoDia(habitos, dia, existente);
   const [inicial] = useState(() => {
     const rs = rascunhoInicial(ativos, existente);
     const primeiro = habitoAberto(ativos, rs, preferido);
@@ -133,14 +130,7 @@ function Formulario({ dia, hoje, preferido }: { dia: string; hoje: string; prefe
     // Deslizes conferidos com o que acabou de ser salvo.
     const { relatos } = useMare.getState();
     const salvo = relatos.find((r) => r.dia === dia);
-    const lista: Deslize[] = [];
-    for (const h of ativos) {
-      const entrada = salvo?.habitos.find((x) => x.habitoId === h.id);
-      if (!entrada || !rascunhos[h.id]?.respondido) continue;
-      if (estadoDoDia(h.meta, normalizarRelatoHabito(entrada)) === 'deslize') {
-        lista.push({ id: h.id });
-      }
-    }
+    const lista = deslizesSemRecomeco(ativos, salvo, recomecos, dia);
     if (lista.length === 0) {
       voltar();
       return;
@@ -150,7 +140,7 @@ function Formulario({ dia, hoje, preferido }: { dia: string; hoje: string; prefe
       () =>
         router.replace({
           pathname: '/recomecar/[dia]',
-          params: { dia, habito: primeiro.id, restantes: resto.map((d) => d.id).join(',') },
+          params: { dia, habito: primeiro, restantes: resto.join(',') },
         }),
       voltar,
     );
@@ -377,6 +367,9 @@ function BlocoHabito({ habito, ehHoje, separado, rascunho, erro, aoMudar, aoToca
             placeholderTextColor={cores.faint}
             style={[styles.input, erro ? { borderColor: cores.sand } : null]}
           />
+          {rascunho.quantidadeNaoRegistrada && !rascunho.quantidade.trim() ? (
+            <Texto tipo="legenda" style={styles.erro}>Registro antigo sem quantidade. Você pode mantê-lo assim.</Texto>
+          ) : null}
           {erro ? (
             <Texto tipo="legenda" cor={cores.sand} accessibilityLiveRegion="polite" style={styles.erro}>
               {erro}

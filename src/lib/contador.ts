@@ -27,9 +27,17 @@ export function estadoDoDia(meta: Meta, r: RelatoHabito): EstadoDia {
 
 const ESTADOS: readonly EstadoDia[] = ['livre', 'dentroDaMeta', 'deslize'];
 
+/** Meta registrada junto com o relato. Dados antigos continuam usando o fallback do hábito. */
+export function metaDaEntrada(meta: Meta, r?: RelatoHabito): Meta {
+  const salvo = r?.metaNoRelato;
+  if (salvo?.tipo === 'parar') return salvo;
+  if (salvo?.tipo === 'reduzir' && Number.isFinite(salvo.maxPorDia) && salvo.maxPorDia > 0 && typeof salvo.unidade === 'string') return salvo;
+  return meta;
+}
+
 /** O estado gravado no relato (com a meta daquele dia) ou, nos relatos antigos, o da meta atual. */
 export function estadoDaEntrada(meta: Meta, r: RelatoHabito): EstadoDia {
-  return r.estado !== undefined && ESTADOS.includes(r.estado) ? r.estado : estadoDoDia(meta, r);
+  return r.estado !== undefined && ESTADOS.includes(r.estado) ? r.estado : estadoDoDia(metaDaEntrada(meta, r), r);
 }
 
 /** Vontade inteira de 0 a 10 (NaN vira 0); quantidade nunca negativa. */

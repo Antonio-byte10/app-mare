@@ -1,4 +1,4 @@
-import { estadoDoDia, normalizarRelatoHabito } from './contador';
+import { estadoDaEntrada, estadoDoDia, metaDaEntrada, normalizarRelatoHabito } from './contador';
 import type {
   AjustesBloqueio,
   AjustesIa,
@@ -87,22 +87,29 @@ export const MAX_CONVERSA = 200;
 
 /** Um relato por dia: salvar de novo no mesmo dia substitui o anterior. */
 export function aplicarRelato(e: EstadoPersistido, r: Relato): EstadoPersistido {
-  // Grava o estado do dia com a meta de agora: mudar a meta depois não reescreve este dia.
+  const anterior = e.relatos.find((x) => x.dia === r.dia);
+  // Guardamos a meta de cada entrada. Editar vontade, humor ou nota não reclassifica o dia.
   const comEstado = (x: RelatoHabito): RelatoHabito => {
     const n = normalizarRelatoHabito(x);
     const habito = e.habitos.find((h) => h.id === n.habitoId);
-    return habito ? { ...n, estado: estadoDoDia(habito.meta, n) } : n;
+    if (!habito) return n;
+    const antiga = anterior?.habitos.find((h) => h.habitoId === n.habitoId);
+    const meta = metaDaEntrada(habito.meta, antiga);
+    const mesmoUso = antiga && antiga.usou === n.usou && (!n.usou || antiga.quantidade === n.quantidade);
+    if (mesmoUso && antiga.estado !== undefined) {
+      return { ...n, estado: estadoDaEntrada(habito.meta, antiga), metaNoRelato: antiga.metaNoRelato };
+    }
+    return { ...n, estado: estadoDoDia(meta, n), metaNoRelato: meta };
   };
   const normalizado: Relato = { ...r, habitos: r.habitos.map(comEstado) };
-  const existe = e.relatos.some((x) => x.dia === r.dia);
-  const relatos = existe
+  const relatos = anterior
     ? e.relatos.map((x) => (x.dia === r.dia ? normalizado : x))
     : [...e.relatos, normalizado];
   return { ...e, relatos };
 }
 
 const mesmaMeta = (a: Meta, b: Meta) =>
-  a.tipo === b.tipo && (a.tipo === 'parar' || (b.tipo === 'reduzir' && a.maxPorDia === b.maxPorDia));
+  a.tipo === b.tipo && (a.tipo === 'parar' || (b.tipo === 'reduzir' && a.maxPorDia === b.maxPorDia && a.unidade === b.unidade));
 
 export function aplicarHabito(e: EstadoPersistido, h: Habito): EstadoPersistido {
   const antigo = e.habitos.find((x) => x.id === h.id);
@@ -115,7 +122,7 @@ export function aplicarHabito(e: EstadoPersistido, h: Habito): EstadoPersistido 
           ...r,
           habitos: r.habitos.map((x) =>
             x.habitoId === h.id && x.estado === undefined
-              ? { ...x, estado: estadoDoDia(antigo.meta, normalizarRelatoHabito(x)) }
+              ? { ...x, estado: estadoDaEntrada(antigo.meta, normalizarRelatoHabito(x)), metaNoRelato: metaDaEntrada(antigo.meta, x) }
               : x,
           ),
         }

@@ -38,9 +38,9 @@ export type Economia = { centavos: number; unidades: number };
  * Quanto a pessoa deixou de gastar, contado a partir dos relatos (mesmo recorte do `resumoHabito`:
  * do início até hoje, só os dias com relato do hábito).
  * - parar: cada dia livre economiza o consumo habitual (`unidadesPorDia`) e o custo do dia.
- * - reduzir: dia livre economiza o consumo habitual; dia dentro da meta, só a diferença entre o
- *   habitual e o que foi usado (nunca negativa); deslize não economiza. Sem `unidadesPorDia` não
- *   há base para a conta e o resultado é `null` ("sem dado").
+ * - dia dentro da meta economiza a diferença entre o habitual e o que foi usado (nunca negativa),
+ *   inclusive em relatos anteriores a uma troca da meta para parar; deslize não economiza.
+ *   Para quem está reduzindo, sem `unidadesPorDia` não há base para a conta.
  * O dinheiro é proporcional às unidades economizadas, arredondado ao centavo.
  */
 export function economia(h: Habito, relatos: Relato[], hoje: string): Economia | null {
@@ -49,7 +49,7 @@ export function economia(h: Habito, relatos: Relato[], hoje: string): Economia |
   if (reduzir && !porDia) return null;
 
   let livres = 0;
-  let unidadesReduzir = 0;
+  let unidadesParciais = 0;
   for (const relato of relatos) {
     if (relato.dia < h.inicio || relato.dia > hoje) continue;
     const entrada = relato.habitos.find((x) => x.habitoId === h.id);
@@ -58,13 +58,14 @@ export function economia(h: Habito, relatos: Relato[], hoje: string): Economia |
     const estado = estadoDaEntrada(h.meta, normalizada);
     if (estado === 'livre') {
       livres += 1;
-      unidadesReduzir += porDia ?? 0;
-    } else if (estado === 'dentroDaMeta') {
-      unidadesReduzir += Math.max(0, (porDia ?? 0) - (normalizada.quantidade ?? 0));
+    } else if (estado === 'dentroDaMeta' && normalizada.quantidade !== undefined && normalizada.quantidade > 0) {
+      unidadesParciais += Math.max(0, (porDia ?? 0) - normalizada.quantidade);
     }
   }
 
   const custo = h.custoPorDiaCentavos ?? 0;
-  if (!reduzir) return { centavos: custo * livres, unidades: (porDia ?? 0) * livres };
-  return { centavos: Math.round((custo * unidadesReduzir) / (porDia as number)), unidades: unidadesReduzir };
+  return {
+    centavos: custo * livres + (porDia ? Math.round((custo * unidadesParciais) / porDia) : 0),
+    unidades: (porDia ?? 0) * livres + unidadesParciais,
+  };
 }

@@ -100,6 +100,13 @@ describe('rascunhoInicial / habitoAberto', () => {
     expect(habitoAberto(ativos, rs, vinho.id)).toBe(vinho.id);
     expect(habitoAberto(ativos, rs, 'inexistente')).toBe(fumo.id);
   });
+  it('abre o formulário de dias antigos com a meta e a unidade registradas', () => {
+    const antigo: Relato = {
+      dia: '2026-11-25', gatilhos: [], salvoEm: 1,
+      habitos: [{ habitoId: fumo.id, vontade: 3, usou: true, quantidade: 2, metaNoRelato: { tipo: 'reduzir', maxPorDia: 4, unidade: 'cigarros' } }],
+    };
+    expect(habitosDoDia([fumo, vinho], antigo.dia, antigo)[0].meta).toEqual(antigo.habitos[0].metaNoRelato);
+  });
 });
 
 describe('erroQuantidade', () => {
@@ -113,6 +120,19 @@ describe('erroQuantidade', () => {
   });
   it('ignora hábito que não foi respondido', () => {
     expect(erroQuantidade(vinho, r({ respondido: false, usou: true }))).toBeUndefined();
+  });
+  it('permite editar outros campos de um relato antigo com uso, mas sem quantidade', () => {
+    const antigo: Relato = {
+      dia: '2026-11-25', gatilhos: [], salvoEm: 1,
+      habitos: [{ habitoId: vinho.id, vontade: 4, usou: true, estado: 'deslize' }],
+    };
+    const rs = rascunhoInicial([vinho], antigo);
+    expect(erroQuantidade(vinho, rs[vinho.id])).toBeUndefined();
+    expect(resumoLinha(vinho, rs[vinho.id])).toContain('sem quantidade');
+    const editado = montarRelato({ dia: antigo.dia, ativos: [vinho], rascunhos: rs, humor: undefined, gatilhos: [], nota: 'nova nota', agora: 2, existente: antigo });
+    expect(editado.habitos[0].quantidade).toBeUndefined();
+    const mudouUso = aplicarMudanca(aplicarMudanca(rs, vinho.id, { usou: false }), vinho.id, { usou: true });
+    expect(erroQuantidade(vinho, mudouUso[vinho.id])).toBeTruthy();
   });
 });
 

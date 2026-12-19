@@ -115,6 +115,7 @@ describe('mudar a meta não reescreve o passado', () => {
   it('relatos novos guardam o estado do dia', () => {
     const e = aplicarRelato(aplicarHabito(estadoInicial(), reduzir), comQuantidade('2026-01-01', 2));
     expect(e.relatos[0].habitos[0].estado).toBe('dentroDaMeta');
+    expect(e.relatos[0].habitos[0].metaNoRelato).toEqual(reduzir.meta);
   });
 
   it('sequência e economia continuam iguais depois de trocar para "parar" ou baixar o limite', () => {
@@ -129,7 +130,7 @@ describe('mudar a meta não reescreve o passado', () => {
       const depois = aplicarHabito(e, editado);
       expect(resumoHabito(editado, depois.relatos, '2026-01-05').sequenciaAtual).toBe(5);
       expect(resumoHabito(editado, depois.relatos, '2026-01-05').recorde).toBe(antes.recorde);
-      if (nova.tipo === 'reduzir') expect(economia(editado, depois.relatos, '2026-01-05')).toEqual(economiaAntes);
+      expect(economia(editado, depois.relatos, '2026-01-05')).toEqual(economiaAntes);
     }
   });
 
@@ -148,6 +149,24 @@ describe('mudar a meta não reescreve o passado', () => {
     const editado = { ...reduzir, meta: { tipo: 'parar' } as const };
     e = aplicarRelato(aplicarHabito(e, editado), comQuantidade('2026-01-02', 2));
     expect(e.relatos.map((r) => r.habitos[0].estado)).toEqual(['dentroDaMeta', 'deslize']);
+  });
+
+  it('edita um dia com a meta original mesmo após trocar o limite ou unidade', () => {
+    let e = aplicarRelato(aplicarHabito(estadoInicial(), reduzir), comQuantidade(dias[0], 2));
+    e = aplicarHabito(e, { ...reduzir, meta: { tipo: 'reduzir', maxPorDia: 1, unidade: 'sessões' } });
+    e = aplicarRelato(e, { ...comQuantidade(dias[0], 3), nota: 'Corrigi o registro de ontem' });
+    expect(e.relatos[0].habitos[0]).toMatchObject({ estado: 'dentroDaMeta', quantidade: 3, metaNoRelato: reduzir.meta });
+  });
+
+  it('editar a vontade de um registro antigo sem meta salva mantém sua classificação anterior', () => {
+    let e = aplicarHabito(estadoInicial(), { ...reduzir, meta: { tipo: 'parar' } });
+    const antigo = comQuantidade(dias[0], 2);
+    antigo.habitos[0].estado = 'dentroDaMeta';
+    e = { ...e, relatos: [antigo] };
+    const editado = comQuantidade(dias[0], 2);
+    editado.habitos[0].vontade = 8;
+    e = aplicarRelato(e, editado);
+    expect(e.relatos[0].habitos[0]).toMatchObject({ estado: 'dentroDaMeta', vontade: 8, quantidade: 2 });
   });
 });
 

@@ -1,4 +1,5 @@
 /** Estado do formulário do relato do dia e a conversão para `Relato`. */
+import { metaDaEntrada } from './contador';
 import { inteiroPositivo } from './formulario';
 import type { Habito, Relato, RelatoHabito, TipoHabito } from './tipos';
 
@@ -9,12 +10,17 @@ export type Rascunho = {
   usou: boolean;
   /** Texto digitado; só vale quando a meta é reduzir e o hábito foi usado. */
   quantidade: string;
+  /** Entrada antiga com uso registrado, mas sem quantidade. Pode ser editada sem inventar um valor. */
+  quantidadeNaoRegistrada?: true;
 };
 
 export type Rascunhos = Record<string, Rascunho>;
 
-/** Hábitos que já tinham começado no dia, na ordem em que foram criados. */
-export const habitosDoDia = (habitos: Habito[], dia: string) => habitos.filter((h) => h.inicio <= dia);
+/** Hábitos que já tinham começado no dia, usando a meta registrada nele quando disponível. */
+export const habitosDoDia = (habitos: Habito[], dia: string, existente?: Relato) => habitos.filter((h) => h.inicio <= dia).map((h) => {
+  const meta = metaDaEntrada(h.meta, existente?.habitos.find((x) => x.habitoId === h.id));
+  return meta === h.meta ? h : { ...h, meta };
+});
 
 const VERBOS: Record<TipoHabito, string> = {
   tabaco: 'fumou',
@@ -37,6 +43,7 @@ export function rascunhoInicial(ativos: Habito[], existente?: Relato): Rascunhos
           vontade: salvo.vontade,
           usou: salvo.usou,
           quantidade: salvo.quantidade !== undefined ? String(salvo.quantidade) : '',
+          ...(h.meta.tipo === 'reduzir' && salvo.usou && salvo.quantidade === undefined ? { quantidadeNaoRegistrada: true as const } : {}),
         }
       : { respondido: false, vontade: 0, usou: false, quantidade: '' };
   }
@@ -56,7 +63,9 @@ export function habitoAberto(ativos: Habito[], rascunhos: Rascunhos, preferido?:
  * quantidade) marca o hábito como respondido; abrir para olhar não grava nada.
  */
 export function aplicarMudanca(rascunhos: Rascunhos, id: string, mudanca: Partial<Omit<Rascunho, 'respondido'>>): Rascunhos {
-  return { ...rascunhos, [id]: { ...rascunhos[id], ...mudanca, respondido: true } };
+  const r = { ...rascunhos[id], ...mudanca, respondido: true };
+  if (mudanca.usou === false || (mudanca.quantidade !== undefined && mudanca.quantidade.trim() !== '')) delete r.quantidadeNaoRegistrada;
+  return { ...rascunhos, [id]: r };
 }
 
 /** Primeiro hábito respondido que não pode ser salvo (falta a quantidade). */
@@ -66,6 +75,7 @@ export const habitoComErro = (ativos: Habito[], rascunhos: Rascunhos) =>
 /** Na meta reduzir, quem usou precisa dizer quanto (inteiro maior que zero). */
 export function erroQuantidade(h: Habito, r: Rascunho): string | undefined {
   if (!r.respondido || h.meta.tipo !== 'reduzir' || !r.usou) return undefined;
+  if (r.quantidadeNaoRegistrada && r.quantidade.trim() === '') return undefined;
   return inteiroPositivo(r.quantidade, true).erro;
 }
 
@@ -75,6 +85,7 @@ export function resumoLinha(h: Habito, r: Rascunho): string {
   const vontade = `vontade ${r.vontade}`;
   if (!r.usou) return `${vontade} · não usou`;
   if (h.meta.tipo !== 'reduzir') return `${vontade} · usou`;
+  if (r.quantidadeNaoRegistrada && !r.quantidade.trim()) return `${vontade} · sem quantidade`;
   return erroQuantidade(h, r) ? `${vontade} · falta a quantidade` : `${vontade} · ${r.quantidade.trim()} ${h.meta.unidade}`;
 }
 
@@ -100,7 +111,13 @@ export function montarRelato({ dia, ativos, rascunhos, humor, gatilhos, nota, ag
     const r = rascunhos[h.id];
     if (!r?.respondido) continue;
     const entrada: RelatoHabito = { habitoId: h.id, vontade: r.vontade, usou: r.usou };
-    if (r.usou && h.meta.tipo === 'reduzir') entrada.quantidade = inteiroPositivo(r.quantidade).valor;
+    if (r.usou && h.meta.tipo === 'reduzir') {
+      const quantidade = inteiroPositivo(r.quantidade).valor;
+      if (quantidade !== undefined) entrada.quantidade = quantidade;
+    } else if (r.usou) {
+      const antiga = existente?.habitos.find((x) => x.habitoId === h.id);
+      if (antiga?.usou && antiga.quantidade !== undefined) entrada.quantidade = antiga.quantidade;
+    }
     habitos.push(entrada);
   }
   const ids = new Set(ativos.map((h) => h.id));

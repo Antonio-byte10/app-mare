@@ -13,7 +13,7 @@ export function resumoDoRelato(ativos: Habito[], rascunhos: Rascunhos, ehHoje: b
   const trechos = respondidos.map((h) => {
     const r = rascunhos[h.id];
     let uso = r.usou ? 'usou' : 'sem uso';
-    if (r.usou && h.meta.tipo === 'reduzir' && !erroQuantidade(h, r)) uso = `usou ${r.quantidade.trim()} ${h.meta.unidade}`;
+    if (r.usou && h.meta.tipo === 'reduzir' && r.quantidade.trim() && !erroQuantidade(h, r)) uso = `usou ${r.quantidade.trim()} ${h.meta.unidade}`;
     const base = `${uso}, vontade ${r.vontade}`;
     return ativos.length > 1 ? `${h.apelido} ${base}` : base;
   });
