@@ -80,6 +80,21 @@ export function estadoCelula(dia: string, { estados, inicio, hoje }: Contexto): 
   return dia === hoje ? 'hoje' : 'semRelato';
 }
 
+/** Contagem do mês exibido. Hoje só entra quando existe um relato. */
+export function resumoDoMes(mes: Mes, contexto: Contexto) {
+  const contagem = { livre: 0, dentroDaMeta: 0, deslize: 0, semRelato: 0 };
+  for (const dia of gradeDoMes(mes)) {
+    if (!dia) continue;
+    const estado = estadoCelula(dia, contexto);
+    if (estado === 'livre' || estado === 'dentroDaMeta' || estado === 'deslize' || estado === 'semRelato') {
+      contagem[estado] += 1;
+    }
+  }
+  const naMeta = contagem.livre + contagem.dentroDaMeta;
+  const registrados = naMeta + contagem.deslize;
+  return { ...contagem, naMeta, registrados, total: registrados + contagem.semRelato };
+}
+
 /** Dá para abrir o relato deste dia? Só do início até hoje. */
 export const celulaTocavel = (estado: EstadoCelula) => estado !== 'futuro' && estado !== 'antes';
 

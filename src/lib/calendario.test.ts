@@ -8,8 +8,28 @@ import {
   limitarMes,
   mesDe,
   podeIrParaMes,
+  resumoDoMes,
   tituloMes,
 } from './calendario';
+
+describe('resumoDoMes', () => {
+  it('não conta dias anteriores ao hábito nem o dia corrente ainda sem registro', () => {
+    const contexto = {
+      inicio: '2026-12-10', hoje: '2026-12-15',
+      estados: { '2026-12-09': 'livre', '2026-12-10': 'livre', '2026-12-11': 'dentroDaMeta', '2026-12-13': 'deslize' },
+    } as const;
+    expect(resumoDoMes('2026-12', contexto)).toEqual({
+      livre: 1, dentroDaMeta: 1, deslize: 1, semRelato: 2, naMeta: 2, registrados: 3, total: 5,
+    });
+    expect(resumoDoMes('2026-12', { ...contexto, estados: { ...contexto.estados, '2026-12-15': 'livre' } })).toMatchObject({
+      naMeta: 3, registrados: 4, total: 6,
+    });
+  });
+  it('conta todos os dias de um mês anterior e respeita ano bissexto', () => {
+    expect(resumoDoMes('2028-02', { inicio: '2028-01-01', hoje: '2028-03-01', estados: {} }))
+      .toMatchObject({ semRelato: 29, total: 29, registrados: 0 });
+  });
+});
 
 describe('tituloMes', () => {
   it('escreve o mês em pt-BR', () => {

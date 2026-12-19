@@ -8,8 +8,9 @@ import { LinhaAjuste } from '@/components/LinhaAjuste';
 import { SeletorHabito } from '@/components/SeletorHabito';
 import { TelaAba } from '@/components/TelaAba';
 import { Texto } from '@/components/Texto';
+import { Trio } from '@/components/Trio';
 import { Vazio } from '@/components/Vazio';
-import { limitarMes, mesDe, type Mes } from '@/lib/calendario';
+import { limitarMes, mesDe, resumoDoMes, type Mes } from '@/lib/calendario';
 import { resumoHabito } from '@/lib/contador';
 import { dataLocal } from '@/lib/datas';
 import { contarGatilhos } from '@/lib/gatilhos';
@@ -18,7 +19,7 @@ import { seDoGatilho } from '@/lib/reflexao';
 import { useAgora } from '@/lib/useAgora';
 import { useHabitoAtivo } from '@/lib/useHabitoAtivo';
 import { useMare } from '@/store';
-import { cores, linha } from '@/theme';
+import { comAlfa, cores, fontes, linha, raio } from '@/theme';
 
 const SEMANAS = 8;
 /** Janela do cartão "O que mais puxa a onda". */
@@ -55,6 +56,8 @@ export default function Diario() {
 
   // Sempre dentro do intervalo: trocar de hábito ou virar o dia não deixa o mês fora dele.
   const mes = limitarMes(escolhido ?? mesDe(hoje), { inicio: ativo.inicio, hoje });
+  const mensal = resumoDoMes(mes, { estados: resumo.estados, inicio: ativo.inicio, hoje });
+  const incluiMeta = ativo.meta.tipo === 'reduzir' || mensal.dentroDaMeta > 0;
 
   return (
     <TelaAba rolavel>
@@ -70,10 +73,29 @@ export default function Diario() {
           estados={resumo.estados}
           hoje={hoje}
           inicio={ativo.inicio}
+          incluiMeta={incluiMeta}
           onMes={setEscolhido}
           onDia={(dia) => router.push({ pathname: '/relato/[dia]', params: { dia, habito: ativo.id } })}
         />
       </View>
+
+      {mensal.total > 0 ? (
+        <View style={styles.resumoMes}>
+          <Texto style={styles.tituloResumo} accessibilityRole="header">Resumo do mês</Texto>
+          <Texto tipo="legenda">{`${mensal.registrados} de ${mensal.total} dias com relato`}</Texto>
+          <Trio
+            style={styles.trio}
+            itens={[
+              { valor: String(mensal.naMeta), rotulo: 'dias na meta', cor: cores.foam },
+              { valor: String(mensal.deslize), rotulo: 'deslizes', cor: cores.sand },
+              { valor: String(mensal.semRelato), rotulo: 'sem relato' },
+            ]}
+          />
+          {incluiMeta ? (
+            <Texto tipo="legenda">{`${mensal.livre} sem uso · ${mensal.dentroDaMeta} dentro da meta com uso`}</Texto>
+          ) : null}
+        </View>
+      ) : null}
 
       <View style={styles.divisor} />
 
@@ -109,6 +131,12 @@ const styles = StyleSheet.create({
   titulo: { fontSize: 26, lineHeight: 31 },
   chips: { marginTop: 14 },
   calendario: { marginTop: 18 },
+  resumoMes: {
+    gap: 4, marginTop: 14, padding: 14, borderRadius: raio.md,
+    backgroundColor: comAlfa(cores.surface, 0.4), borderWidth: 1, borderColor: cores.line2,
+  },
+  tituloResumo: { fontFamily: fontes.uiForte, fontSize: 14, lineHeight: 19 },
+  trio: { marginTop: 0, paddingVertical: 8 },
   divisor: { height: linha, backgroundColor: cores.line, marginTop: 18 },
   linha: { height: linha, backgroundColor: cores.line },
   barras: { marginTop: 16 },

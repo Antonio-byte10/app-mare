@@ -27,6 +27,8 @@ type Props = {
   hoje: string;
   /** Dia de início do hábito: antes dele os dias ficam esmaecidos. */
   inicio: string;
+  /** A legenda verde abrange dias sem uso e, para redução, dias dentro da meta. */
+  incluiMeta?: boolean;
   /** Chamado ao tocar numa seta, já dentro do intervalo permitido. */
   onMes: (mes: Mes) => void;
   /** Toque num dia que aceita relato (do início até hoje). */
@@ -46,7 +48,7 @@ const ROTULO_ESTADO: Record<EstadoCelula, string> = {
 };
 
 /** Calendário do mês (`.cal` do mockup 6): semana começa no domingo; aceita deslizar para o lado. */
-export function Calendario({ mes, estados, hoje, inicio, onMes, onDia }: Props) {
+export function Calendario({ mes, estados, hoje, inicio, incluiMeta = false, onMes, onDia }: Props) {
   const reduzir = useReduzirMovimento();
   const limites = { inicio, hoje };
   const celulas = gradeDoMes(mes);
@@ -150,7 +152,7 @@ export function Calendario({ mes, estados, hoje, inicio, onMes, onDia }: Props) 
 
       <View style={styles.legenda}>
         {/* Cada estado tem uma forma própria, para não depender só da cor: cheio, anel duplo, tracejado e ponto. */}
-        <ItemLegenda rotulo="livre" estilo={{ backgroundColor: cores.foam }} />
+        <ItemLegenda rotulo={incluiMeta ? 'livre / dentro da meta' : 'livre'} estilo={{ backgroundColor: cores.foam }} />
         <ItemLegenda rotulo="deslize" estilo={marcaDeslize} />
         <ItemLegenda rotulo="sem relato" estilo={marcaSemRelato} />
         <ItemLegenda rotulo="hoje" estilo={{ backgroundColor: cores.aqua }} />
