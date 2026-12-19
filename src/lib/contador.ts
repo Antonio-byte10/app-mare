@@ -1,4 +1,4 @@
-import { deslocarDia } from './datas';
+import { dataValida, deslocarDia } from './datas';
 import type { EstadoDia, Habito, Meta, Relato, RelatoHabito } from './tipos';
 
 export type ResumoHabito = {
@@ -58,7 +58,7 @@ export function diasAntesValidos(n: number | undefined): number {
 export function resumoHabito(h: Habito, relatos: Relato[], hoje: string): ResumoHabito {
   const estados: Record<string, EstadoDia> = {};
   for (const relato of relatos) {
-    if (relato.dia < h.inicio || relato.dia > hoje) continue;
+    if (relato.dia < h.inicio || relato.dia > hoje || !dataValida(relato.dia)) continue;
     const entrada = relato.habitos.find((x) => x.habitoId === h.id);
     if (!entrada) continue;
     estados[relato.dia] = estadoDaEntrada(h.meta, normalizarRelatoHabito(entrada));
@@ -70,9 +70,11 @@ export function resumoHabito(h: Habito, relatos: Relato[], hoje: string): Resumo
   let sequenciaAtual = antes;
   let totalLivres = antes;
   let recorde = antes;
-  for (let d = h.inicio; d <= hoje; d = deslocarDia(d, 1)) {
+  // Dias sem relato não mexem na sequência. Basta percorrer o que foi realmente
+  // registrado, mesmo se o hábito tiver começado muitos anos antes.
+  const dias = Object.keys(estados).sort();
+  for (const d of dias) {
     const estado = estados[d];
-    if (!estado) continue;
     if (estado === 'deslize') {
       sequenciaAtual = 0;
     } else {
@@ -83,17 +85,17 @@ export function resumoHabito(h: Habito, relatos: Relato[], hoje: string): Resumo
   }
 
   const pendentes: string[] = [];
-  const primeiroPendente = deslocarDia(hoje, -DIAS_PENDENTES);
-  for (let d = h.inicio > primeiroPendente ? h.inicio : primeiroPendente; d < hoje; d = deslocarDia(d, 1)) {
-    if (!estados[d]) pendentes.push(d);
+  for (let i = DIAS_PENDENTES; i > 0; i -= 1) {
+    const d = deslocarDia(hoje, -i);
+    if (d >= h.inicio && !estados[d]) pendentes.push(d);
   }
 
   const inicioJanela = deslocarDia(hoje, -(DIAS_PERCENTUAL - 1));
-  const naJanela = Object.entries(estados).filter(([d]) => d >= inicioJanela);
+  const naJanela = dias.filter((d) => d >= inicioJanela);
   const percentual30d =
     naJanela.length < MIN_RELATOS_PERCENTUAL
       ? null
-      : Math.round((naJanela.filter(([, e]) => e !== 'deslize').length / naJanela.length) * 100);
+      : Math.round((naJanela.filter((d) => estados[d] !== 'deslize').length / naJanela.length) * 100);
 
   return {
     sequenciaAtual,

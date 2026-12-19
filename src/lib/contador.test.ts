@@ -80,6 +80,22 @@ describe('resumoHabito', () => {
     expect(resumoHabito(habito(), relatos, HOJE).sequenciaAtual).toBe(4);
   });
 
+  it('ordena registros esparsos mesmo quando o hábito começou anos antes', () => {
+    const h = habito({ inicio: '2006-11-25' });
+    const relatos = [relato(HOJE), relato('2016-03-15', true), relato('2007-01-15'), relato('2019-10-01')];
+    const r = resumoHabito(h, relatos, HOJE);
+    expect(r.sequenciaAtual).toBe(2);
+    expect(r.totalLivres).toBe(3);
+    expect(r.recorde).toBe(2);
+    expect(r.hojeRespondido).toBe(true);
+  });
+
+  it('datas inválidas não entram no contador', () => {
+    const r = resumoHabito(habito({ inicio: '2026-10-01' }), [relato('2026-10-32'), relato('2026-11-24')], HOJE);
+    expect(r.totalLivres).toBe(1);
+    expect(r.estados['2026-10-32']).toBeUndefined();
+  });
+
   it('edição posterior do dia do deslize recalcula tudo', () => {
     const relatos = base().map((r) => (r.dia === dia(12) ? relato(dia(12), false) : r));
     const r = resumoHabito(habito(), relatos, HOJE);

@@ -35,7 +35,7 @@ export const MAX_ANOS_INICIO = 20;
 
 /**
  * Data de início: formato válido, não futura e de no máximo `MAX_ANOS_INICIO` anos atrás (`hoje` é
- * "AAAA-MM-DD"). O contador percorre dia a dia desde o início: "01/01/1900" travaria as telas.
+ * "AAAA-MM-DD"). O limite ajuda a evitar datas digitadas por engano.
  */
 export function validarInicio(texto: string, hoje = dataLocal(new Date())): Resultado<string> {
   const r = brParaIso(texto);
