@@ -46,7 +46,7 @@ Se você a ligar, escolhe um provedor (**Google Gemini**, **OpenAI/ChatGPT** ou 
 
 1. as últimas mensagens da conversa (até 30, com limite de tamanho), com o que você escreveu e as respostas anteriores;
 2. as instruções fixas do app para a IA;
-3. um **contexto mínimo**: o tipo de hábito em termos neutros (por exemplo, "álcool"), a meta, os dias da sequência atual e os gatilhos mais frequentes dos últimos 7 relatos.
+3. um **contexto mínimo**: o tipo de hábito em termos neutros (por exemplo, "álcool"), a meta, os dias da sequência atual e as categorias predefinidas de gatilhos dos últimos 7 relatos que incluem o hábito selecionado. Unidades de meta personalizadas e textos livres de gatilhos permanecem no aparelho.
 
 **Nunca são enviados:** o apelido que você deu ao hábito, seu nome, telefone, contatos, as notas livres dos relatos, fotos ou áudios.
 

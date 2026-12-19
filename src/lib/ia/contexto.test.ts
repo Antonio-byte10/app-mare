@@ -51,11 +51,25 @@ describe('montarContexto', () => {
   });
 
   it('considera só os 7 relatos mais recentes e sem sequência diz que é um novo começo', () => {
-    const antigos = Array.from({ length: 10 }, (_, i) => relato(`2026-11-${String(10 + i).padStart(2, '0')}`, ['Antigo']));
-    const recentes = Array.from({ length: 7 }, (_, i) => relato(`2026-12-${String(1 + i).padStart(2, '0')}`, ['Recente']));
+    const antigos = Array.from({ length: 10 }, (_, i) => relato(`2026-11-${String(10 + i).padStart(2, '0')}`, ['Estresse']));
+    const recentes = Array.from({ length: 7 }, (_, i) => relato(`2026-12-${String(1 + i).padStart(2, '0')}`, ['Tédio']));
     const c = montarContexto(habito, [...antigos, ...recentes], '2026-12-07');
-    expect(c).toContain('Recente');
-    expect(c).not.toContain('Antigo');
+    expect(c).toContain('Tédio');
+    expect(c).not.toContain('Estresse');
     expect(montarContexto(habito, [], '2026-11-25')).toContain('novo começo');
+  });
+
+  it('não envia unidades personalizadas, gatilhos livres, futuros ou de outros hábitos', () => {
+    const outro = { ...relato('2026-11-25', ['Raiva']), habitos: [{ habitoId: 'outro', vontade: 3, usou: false }] };
+    const reduzir: Habito = { ...habito, meta: { tipo: 'reduzir', maxPorDia: 2, unidade: 'texto privado da Maria' } };
+    const c = montarContexto(reduzir, [
+      relato('2026-11-24', ['Celular à noite', 'Celular/telas', 'telefone pessoal 123456']),
+      outro,
+      relato('2026-11-26', ['Solidão']),
+    ], '2026-11-25');
+    expect(c).toContain('2 unidades da meta por dia');
+    expect(c).toContain('Celular/telas');
+    expect(c).not.toMatch(/Maria|123456|Raiva|Solidão/);
+    expect(c.match(/Celular\/telas/g)).toHaveLength(1);
   });
 });
