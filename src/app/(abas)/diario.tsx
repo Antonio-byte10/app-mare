@@ -9,7 +9,7 @@ import { SeletorHabito } from '@/components/SeletorHabito';
 import { Tela } from '@/components/Tela';
 import { Texto } from '@/components/Texto';
 import { Vazio } from '@/components/Vazio';
-import { limitarMes, mesDe, totalRelatosNaJanela, type Mes } from '@/lib/calendario';
+import { limitarMes, mesDe, type Mes } from '@/lib/calendario';
 import { resumoHabito } from '@/lib/contador';
 import { dataLocal } from '@/lib/datas';
 import { contarGatilhos } from '@/lib/gatilhos';
@@ -36,13 +36,10 @@ export default function Diario() {
   const hoje = dataLocal(agora);
   const resumo = useMemo(() => (ativo ? resumoHabito(ativo, relatos, hoje) : null), [ativo, relatos, hoje]);
   const medias = useMemo(
-    () => (ativo ? vontadePorDiaDaSemana(relatos, ativo.id, hoje, SEMANAS) : []),
+    () => (ativo ? vontadePorDiaDaSemana(relatos, ativo.id, hoje, SEMANAS, ativo.inicio) : []),
     [ativo, relatos, hoje],
   );
-  const pico = useMemo(
-    () => (ativo ? diaDePico(medias, totalRelatosNaJanela(relatos, ativo.id, hoje, SEMANAS)) : null),
-    [ativo, medias, relatos, hoje],
-  );
+  const pico = useMemo(() => diaDePico(medias), [medias]);
   const gatilhos = useMemo(
     () => (ativo ? contarGatilhos({ fissuras, relatos, hoje, dias: DIAS_GATILHOS, habitoId: ativo.id }) : []),
     [ativo, fissuras, relatos, hoje],

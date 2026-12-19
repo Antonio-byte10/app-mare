@@ -8,11 +8,8 @@ import {
   limitarMes,
   mesDe,
   podeIrParaMes,
-  textoPico,
   tituloMes,
-  totalRelatosNaJanela,
 } from './calendario';
-import type { Relato } from './tipos';
 
 describe('tituloMes', () => {
   it('escreve o mês em pt-BR', () => {
@@ -118,36 +115,6 @@ describe('navegação entre meses', () => {
   });
   it('mesDe pega o mês de um dia', () => {
     expect(mesDe('2026-11-26')).toBe('2026-11');
-  });
-});
-
-describe('totalRelatosNaJanela', () => {
-  const relato = (dia: string, habitoId = 'h1'): Relato => ({
-    dia,
-    habitos: [{ habitoId, vontade: 3, usou: false }],
-    gatilhos: [],
-    salvoEm: 0,
-  });
-  it('conta só os relatos do hábito nas últimas 8 semanas', () => {
-    const relatos = [
-      relato('2026-11-26'),
-      relato('2026-10-02'), // 55 dias antes de hoje: dentro
-      relato('2026-10-01'), // 56 dias antes: fora
-      relato('2026-11-20', 'h2'),
-    ];
-    expect(totalRelatosNaJanela(relatos, 'h1', '2026-11-26')).toBe(2);
-  });
-});
-
-describe('textoPico', () => {
-  it('sem pico, não há texto', () => {
-    expect(textoPico(null)).toBeNull();
-  });
-  it('usa "às" para dias femininos e "aos" para domingos e sábados', () => {
-    expect(textoPico(5)).toEqual({ antes: 'Suas vontades sobem às ', destaque: 'sextas', depois: '.' });
-    expect(textoPico(1)?.antes).toBe('Suas vontades sobem às ');
-    expect(textoPico(0)).toEqual({ antes: 'Suas vontades sobem aos ', destaque: 'domingos', depois: '.' });
-    expect(textoPico(6)?.antes).toBe('Suas vontades sobem aos ');
   });
 });
 

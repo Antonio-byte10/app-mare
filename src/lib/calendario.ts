@@ -1,6 +1,5 @@
-import { deslocarDia, meioDia } from './datas';
-import { NOMES_DIAS } from './insights';
-import type { EstadoDia, Relato } from './tipos';
+import { meioDia } from './datas';
+import type { EstadoDia } from './tipos';
 
 /** Mês no formato "AAAA-MM". */
 export type Mes = string;
@@ -104,21 +103,6 @@ export function limitarMes(mes: Mes, limites: Limites): Mes {
 /** Se a seta que anda `delta` mês(es) ainda leva a um mês válido. */
 export const podeIrParaMes = (mes: Mes, delta: number, limites: Limites) =>
   limitarMes(deslocarMes(mes, delta), limites) === deslocarMes(mes, delta);
-
-/** Quantos relatos do hábito caem na janela de `semanas` semanas até `hoje` (a mesma de `vontadePorDiaDaSemana`). */
-export function totalRelatosNaJanela(relatos: Relato[], habitoId: string, hoje: string, semanas = 8): number {
-  const inicio = deslocarDia(hoje, -(semanas * 7 - 1));
-  return relatos.filter(
-    (r) => r.dia >= inicio && r.dia <= hoje && r.habitos.some((h) => h.habitoId === habitoId),
-  ).length;
-}
-
-/** Texto do dia mais difícil: "Suas vontades sobem às sextas." (aos domingos, aos sábados). */
-export function textoPico(pico: number | null): { antes: string; destaque: string; depois: string } | null {
-  if (pico === null) return null;
-  const aos = pico === 0 || pico === 6;
-  return { antes: `Suas vontades sobem ${aos ? 'aos' : 'às'} `, destaque: NOMES_DIAS[pico], depois: '.' };
-}
 
 /**
  * Direção do gesto horizontal no calendário:

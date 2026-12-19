@@ -97,7 +97,7 @@ export function gerarResumoConsulta({
     const linhas = [`\n• ${h.apelido} (${NOME_TIPO[h.tipo]}) — ${metaTexto}`];
 
     const partesDias = [plural(livres, 'dia livre', 'dias livres')];
-    if (h.meta.tipo === 'reduzir') partesDias.push(plural(dentroDaMeta, 'dia dentro da meta', 'dias dentro da meta'));
+    if (h.meta.tipo === 'reduzir' || dentroDaMeta > 0) partesDias.push(plural(dentroDaMeta, 'dia dentro da meta', 'dias dentro da meta'));
     partesDias.push(plural(deslizes, 'deslize', 'deslizes'));
     const semRelato = Math.max(0, diasPossiveis - relatados);
     if (semRelato > 0) partesDias.push(`${semRelato} sem registro`);
@@ -109,9 +109,9 @@ export function gerarResumoConsulta({
       linhas.push(`  Vontade média: ${numero(media)} de 10.`);
     }
 
-    const mediasSemana = vontadePorDiaDaSemana(relatosPeriodo, h.id, hoje, Math.ceil(dias / 7));
-    const pico = diaDePico(mediasSemana, relatados);
-    if (pico !== null) linhas.push(`  Dia com maior vontade: ${nosDias(pico)}.`);
+    const mediasSemana = vontadePorDiaDaSemana(relatosPeriodo, h.id, hoje, Math.ceil(dias / 7), h.inicio);
+    const pico = diaDePico(mediasSemana);
+    if (pico !== null) linhas.push(`  Maior média de vontade registrada: ${nosDias(pico)} (${mediasSemana[pico].relatos} relatos).`);
 
     if (ondasVencidas > 0) linhas.push(`  Ondas de fissura atravessadas: ${ondasVencidas}.`);
     const hora = horaMaisPesada(fissurasHabito);
