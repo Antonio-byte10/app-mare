@@ -28,6 +28,7 @@ import { validarContato } from './contatos';
 import { VERSAO_ESTADO, ehVersaoFutura, migrar, paraPersistir, type EstadoPersistido } from './estado';
 import { nomeFotoValido, removerFotosAusentes } from './fotosPuro';
 import type { Aleatorio } from './pin';
+import { registrosValidos } from './validacaoEstado';
 
 export const FORMATO_BACKUP = 1;
 export const SENHA_MIN = 8;
@@ -242,7 +243,7 @@ export async function abrirBackup(
   if (!ehObjeto(conteudo) || typeof conteudo.versaoEstado !== 'number') return { ok: false, motivo: 'dados' };
   if (ehVersaoFutura(conteudo.versaoEstado)) return { ok: false, motivo: 'versao_futura' };
   const bruto = conteudo.estado;
-  if (!ehObjeto(bruto) || !Array.isArray(bruto.habitos) || !Array.isArray(bruto.relatos)) return { ok: false, motivo: 'dados' };
+  if (!registrosValidos(bruto)) return { ok: false, motivo: 'dados' };
   const migrado = migrar(bruto, conteudo.versaoEstado);
   if (!migrado) return { ok: false, motivo: 'dados' };
   // Porquê com foto que não veio no backup (ou com nome estranho) fica só com o texto.

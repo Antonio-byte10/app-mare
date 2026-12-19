@@ -1,5 +1,6 @@
 import type { StateStorage } from 'zustand/middleware';
 import { ehVersaoFutura } from './estado';
+import { registrosValidos } from './validacaoEstado';
 
 function ehObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
@@ -30,7 +31,7 @@ export function protegerVersao(base: StateStorage): { storage: StateStorage; fut
         if (
           !ehObjeto(lido) || !ehObjeto(lido.state) ||
           (versao !== undefined && (typeof versao !== 'number' || !Number.isInteger(versao) || versao < 1)) ||
-          !Array.isArray(lido.state.habitos) || !Array.isArray(lido.state.relatos)
+          !registrosValidos(lido.state)
         ) {
           ilegivel = true;
           return null;

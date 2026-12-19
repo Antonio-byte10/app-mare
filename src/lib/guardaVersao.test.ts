@@ -17,7 +17,10 @@ function memoria(inicial: Record<string, string> = {}) {
   return { dados, storage };
 }
 
-const salvo = (version: number) => JSON.stringify({ state: { habitos: [{ id: 'a' }], relatos: [] }, version });
+const salvo = (version: number) => JSON.stringify({
+  state: { habitos: [{ id: 'a', tipo: 'tabaco', apelido: 'Fôlego', cor: 'aqua', meta: { tipo: 'parar' }, inicio: '2026-01-01', criadoEm: 1 }], relatos: [] },
+  version,
+});
 
 describe('protegerVersao', () => {
   it('versão atual passa direto, sem trava', async () => {
@@ -71,6 +74,10 @@ describe('protegerVersao', () => {
     '{"version":"2","state":{"habitos":[],"relatos":[]}}',
     '{"version":2,"state":{"habitos":[]}}',
     '{"version":2,"state":{"habitos":null,"relatos":[]}}',
+    '{"version":2,"state":{"habitos":[],"relatos":[null]}}',
+    '{"version":2,"state":{"habitos":[],"relatos":[],"porques":[null]}}',
+    '{"version":2,"state":{"habitos":[],"relatos":[],"ajustes":{"bloqueio":{"ligado":"true"}}}}',
+    '{"version":2,"state":{"habitos":[],"relatos":[],"planos":{}}}',
   ])('preserva JSON com envelope inválido: %s', async (valor) => {
     const { storage, dados } = memoria({ mare: valor });
     const g = protegerVersao(storage);

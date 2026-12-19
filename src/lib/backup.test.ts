@@ -47,6 +47,25 @@ const criar = (e = estadoDeExemplo(), senha = SENHA) =>
   criarBackup(e, senha, { aleatorio, parametros: LEVE, agora: new Date('2026-11-26T12:00:00') });
 
 describe('backup cifrado', () => {
+  it('recusa um arquivo autenticado com registros malformados antes de oferecê-lo para restaurar', async () => {
+    const original = estadoDeExemplo();
+    const quebrado = { ...original, relatos: [{ ...original.relatos[0], habitos: [null] }] } as unknown as EstadoPersistido;
+    const { conteudo } = await criar(quebrado);
+    expect(await abrirBackup(conteudo, SENHA)).toEqual({ ok: false, motivo: 'dados' });
+  });
+
+  it('continua aceitando backups antigos sem as listas adicionadas depois e com campos extras', async () => {
+    const antigo = estadoDeExemplo();
+    const { fissuras: _fissuras, contatos: _contatos, ...semListas } = antigo;
+    const { conteudo } = await criar({ ...semListas, campoExtra: 1 } as unknown as EstadoPersistido);
+    const r = await abrirBackup(conteudo, SENHA);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.estado.fissuras).toEqual([]);
+      expect(r.estado.contatos).toEqual([]);
+      expect(r.estado).toHaveProperty('campoExtra', 1);
+    }
+  });
   it('ida e volta: abre com a mesma senha e devolve os dados', async () => {
     const original = estadoDeExemplo();
     const { conteudo } = await criar(original);
