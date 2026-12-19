@@ -1,12 +1,12 @@
 # Verificação no Android
 
-Roteiro para rodar no celular quando ele estiver conectado. O APK de teste já foi gerado e checado no computador (JavaScript embutido, SQLCipher ligado), mas **nada disso foi visto rodando num aparelho**.
+Roteiro para conferir o Maré num aparelho Android. Os resultados do emulador estão no fim do documento. Ainda falta conferir em um celular físico.
 
 ## Preparar
 
 1. No celular: ativar "Opções do desenvolvedor" e "Depuração USB". Conectar o cabo e aceitar a chave RSA.
 2. No computador: `D:/android/sdk/platform-tools/adb.exe devices` deve listar o aparelho.
-3. Gerar o APK de teste, se ainda não existir: `npm run apk:teste`. Sai em `dist/mare-<versão>-teste.apk`, assinado com a chave de debug do modelo do Expo (nenhuma chave real). Esse APK só traz `arm64-v8a` e `armeabi-v7a`: **não roda em emulador x86/x86_64**, só em celular de verdade (ou emulador ARM).
+3. Gerar o APK de teste: `npm run apk:teste`. Sai em `dist/mare-<versão>-teste.apk`, assinado com a chave de debug do modelo do Expo. Para um emulador x86_64, definir `MARE_ABIS=x86_64` antes de executar o comando (`$env:MARE_ABIS='x86_64'` no PowerShell). O arquivo será `dist/mare-<versão>-teste-x86_64.apk`.
 4. Instalar: `adb install -r dist/mare-*-teste.apk` (rodar no Git Bash, ou trocar o `*` pelo nome do arquivo gerado).
 
 ## Conferências no aparelho
@@ -24,7 +24,7 @@ Roteiro para rodar no celular quando ele estiver conectado. O APK de teste já f
 
 ## Conferir backup e permissões
 
-O Maré não manda nada para fora do aparelho. No `app.json`: `android.allowBackup: false` (nenhum backup automático do Android) e `android.blockedPermissions` com `SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE` e `WRITE_EXTERNAL_STORAGE`. O manifesto gerado (`npx expo prebuild --platform android --no-install`, em `android/app/src/main/AndroidManifest.xml`) deve mostrar `android:allowBackup="false"` e esses três com `tools:node="remove"`.
+Com a IA desligada, os registros permanecem locais, salvo os arquivos que a pessoa escolher compartilhar. O `app.json` define `android.allowBackup: false` e bloqueia permissões desnecessárias, incluindo `SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `CAMERA` e `RECORD_AUDIO`.
 
 No APK instalado, conferir o manifesto final já mesclado (`aapt2` ou `apkanalyzer` do SDK):
 
@@ -33,9 +33,9 @@ D:/android/sdk/build-tools/<versão>/aapt2 dump permissions dist/mare-*-teste.ap
 D:/android/sdk/build-tools/<versão>/aapt2 dump xmltree --file AndroidManifest.xml dist/mare-*-teste.apk | grep -i allowBackup
 ```
 
-- [ ] **Backup desligado:** `allowBackup` aparece como `0x0` (falso).
-- [ ] **Permissões:** só `android.permission.INTERNET` e `android.permission.VIBRATE` (esta é permissão comum, sem pedido ao usuário). Nada de `SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE` ou `WRITE_EXTERNAL_STORAGE`.
-- [ ] No celular: Configurações, Apps, Maré, Permissões: nenhuma permissão pedida.
+- [ ] **Backup desligado:** `allowBackup` aparece como `false` (ou `0x0`).
+- [ ] **Permissões:** conferir a lista de `android.blockedPermissions` no `app.json`. O APK usa permissões de Internet, rede, vibração, biometria, notificações, inicialização e manutenção temporária do dispositivo ativo, além da permissão interna do próprio pacote.
+- [ ] No celular, a permissão de notificações só deve ser solicitada no fluxo de lembretes. Conferir a possibilidade de usar o app sem concedê-la.
 
 ## Conferir a criptografia do banco
 
@@ -71,4 +71,20 @@ npm run typecheck
 
 ## Resultado
 
-Preencher depois de rodar no aparelho: data, modelo do celular, versão do Android e o que falhou.
+### Emulador Android, 19/12/2026
+
+Android 15 (API 35), x86_64, com dados sintéticos. Primeiro APK em `4cc6a9c`, atualizado em seguida para o APK em `492769f` (20,2 MB).
+
+| Conferência | Resultado |
+| --- | --- |
+| Cadastro de dois hábitos, um para parar e outro para reduzir | OK |
+| Relatos independentes e passagem pela Onda | OK |
+| Fechar, reabrir e atualizar o APK | Preservou ambos os relatos, hábitos e a onda |
+| Diário com resumo mensal e Minhas ondas | OK, incluindo contagem e estado do relato |
+| Lembretes com os dois hábitos respondidos | 13 avisos de relato futuros, sem aviso para o dia completo |
+| Alterar o lembrete de bom dia | 14 novos avisos, preservando os 13 avisos de relato, a reflexão e o marco |
+| Apagar tudo com as duas confirmações | Voltou ao início e cancelou todos os 29 avisos, inclusive após fechar e reabrir |
+| Banco privado | 12.288 bytes, sem cabeçalho SQLite comum ou marcador sintético legível |
+| Manifesto final | Backup automático desabilitado e ausência das permissões bloqueadas de câmera, microfone e armazenamento |
+
+O APK acima cobre o estado até `492769f`. Os demais commits precisam de um novo APK para conferência nativa. Permanecem pendentes em um celular físico os gestos, as fontes ampliadas, a biometria, a redução de movimento e a entrega de lembretes no horário real. O fluxo de backup e restauração com arquivo também precisa de conferência nativa.
